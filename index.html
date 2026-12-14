@@ -39,6 +39,16 @@ button{font:inherit;cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;padding:16px 0;border:0;background:none;color:var(--mute);font-weight:600}
 nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.chip{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chip.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.emo{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}.e{background:none;border:0;font-size:22px;padding:4px}
+.pb{white-space:pre-wrap;word-break:break-word;margin:4px 0}
+.pi{width:100%;border-radius:10px;margin-top:8px;max-height:420px;object-fit:cover}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.act{background:none;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:6px 12px;font-size:14px}
+.act.on{color:#e0245e;border-color:#e0245e}
+.cm{padding:8px 0;border-top:1px solid var(--line);font-size:15px;word-break:break-word}
 </style>
 </head>
 <body>
@@ -49,7 +59,7 @@ const SUPABASE_URL='https://gzwnoicwvgcilqfeptvc.supabase.co';
 const SUPABASE_KEY='sb_publishable_HVh4jLSSm0W9mPSZyKPYYg_br-_uQY4';
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
-let me=null,tab='search',mode='login';
+let me=null,tab='feed',mode='login',cat=null,CATS=null;
 
 function h(t,a={},...c){const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e[k]=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e}
 const logo=()=>h('div',{class:'logo'},'Uniben',h('b',{},'Gists'));
@@ -104,10 +114,97 @@ async function out(){await db.auth.signOut();me=null;mode='login';authView()}
 function main(){
   app.replaceChildren(h('div',{style:'padding:8px 0'},logo()));
   const body=h('div');app.append(body);
-  (tab==='search'?searchView:meView)(body);
-  app.append(h('nav',{},
-    h('button',{class:tab==='search'?'on':'',onclick:()=>{tab='search';main()}},'Find people'),
-    h('button',{class:tab==='me'?'on':'',onclick:()=>{tab='me';main()}},'My profile')));
+  ({feed:feedView,search:searchView,me:meView})[tab](body);
+  const T=[['feed','Gists'],['search','Find people'],['me','My profile']];
+  app.append(h('nav',{},T.map(([k,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;main()}},l))));
+}
+
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
+function shrink(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1080/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error('Image failed')),'image/jpeg',.72)};i.onerror=()=>no(new Error('Bad image'));i.src=URL.createObjectURL(f)})}
+
+async function feedView(body){
+  if(!CATS){const {data}=await db.from('categories').select('id,name').order('id');CATS=data||[];cat=cat||(CATS[0]&&CATS[0].id)}
+  const list=h('div');
+  body.append(h('div',{class:'chips'},CATS.map(c=>h('button',{class:'chip'+(c.id===cat?' on':''),onclick:()=>{cat=c.id;main()}},c.name))),composer(list),list);
+  loadPosts(list);
+}
+
+function composer(list){
+  const t=h('textarea',{maxlength:'1000',placeholder:"What's the gist?"});
+  const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const pic=h('span',{class:'mute'});
+  const msg=h('div',{class:'msg'});
+  file.onchange=()=>{pic.textContent=file.files[0]?' '+file.files[0].name:''};
+  const emo=h('div',{class:'emo'},'😂😍🔥😭👏🙌💯🤣😎🎉'.match(/./gu).map(e=>h('button',{class:'e',onclick:()=>{t.value+=e;t.focus()}},e)));
+  const btn=h('button',{class:'btn',onclick:async()=>{
+    const txt=t.value.trim();if(!txt){msg.className='msg err';msg.textContent='Write something first.';return}
+    btn.disabled=true;msg.className='msg';msg.textContent='Posting...';
+    try{
+      let image_url=null;
+      if(file.files[0]){
+        const b=await shrink(file.files[0]);const path=me.id+'/'+Date.now()+'.jpg';
+        const {error:ue}=await db.storage.from('post-images').upload(path,b,{contentType:'image/jpeg'});if(ue)throw ue;
+        image_url=db.storage.from('post-images').getPublicUrl(path).data.publicUrl;
+      }
+      const {error}=await db.from('posts').insert({author_id:me.id,category_id:cat,body:txt,image_url});if(error)throw error;
+      t.value='';file.value='';pic.textContent='';msg.textContent='';loadPosts(list);
+    }catch(e){msg.className='msg err';msg.textContent='Could not post. '+(e.message||'')}
+    btn.disabled=false;
+  }},'Post');
+  return h('div',{class:'card'},t,emo,h('div',{style:'margin-top:8px'},h('button',{class:'act',onclick:()=>file.click()},'📷 Add photo'),pic),file,btn,msg);
+}
+
+async function loadPosts(list){
+  list.replaceChildren(h('p',{class:'mute'},'Loading...'));
+  const {data,error}=await db.from('posts').select('*,profiles(username,full_name,role)').eq('category_id',cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+  list.replaceChildren();
+  if(error){list.append(h('p',{class:'msg err'},'Could not load posts. Did you run the Phase 2 database script?'));return}
+  if(!data.length){list.append(h('p',{class:'mute'},'No gists here yet. Be the first!'));return}
+  const ids=data.map(p=>p.id);
+  const {data:lk}=await db.from('likes').select('post_id').eq('user_id',me.id).in('post_id',ids);
+  const liked=new Set((lk||[]).map(x=>x.post_id));
+  data.forEach(p=>list.append(postCard(p,liked.has(p.id),list)));
+  db.from('post_views').upsert(ids.map(id=>({post_id:id,user_id:me.id})),{onConflict:'post_id,user_id',ignoreDuplicates:true}).then(()=>{});
+}
+
+function postCard(p,liked,list){
+  const a=p.profiles||{};
+  const lc=h('span',{},String(p.like_count));
+  const like=h('button',{class:'act'+(liked?' on':'')},'♥ ',lc);
+  like.onclick=async()=>{
+    like.disabled=true;const on=like.classList.contains('on');
+    const {error}=on?await db.from('likes').delete().eq('user_id',me.id).eq('post_id',p.id):await db.from('likes').insert({user_id:me.id,post_id:p.id});
+    if(!error){like.classList.toggle('on');p.like_count+=on?-1:1;lc.textContent=p.like_count}
+    like.disabled=false;
+  };
+  const cm=h('div',{style:'display:none'});
+  const cc=h('span',{},String(p.comment_count));
+  const cbtn=h('button',{class:'act',onclick:()=>{cm.style.display=cm.style.display==='none'?'block':'none';if(!cm.dataset.l){cm.dataset.l=1;loadComments(p,cm,cc)}}},'💬 ',cc);
+  const rep=h('button',{class:'act',onclick:async()=>{
+    const r=prompt('Why are you reporting this gist?');if(!r)return;
+    const {error}=await db.from('reports').insert({reporter_id:me.id,target_type:'post',target_id:String(p.id),reason:r.slice(0,300)});
+    alert(error?'Could not send report.':'Report sent. Thank you.');
+  }},'⚑ Report');
+  const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'mute'},'👁 '+p.view_count),rep);
+  if(me.role==='owner')acts.append(h('button',{class:'act',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list)}},p.is_pinned?'Unpin':'📌 Pin'));
+  if(me.role==='owner'||p.author_id===me.id)acts.append(h('button',{class:'act',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);loadPosts(list)}},'Delete'));
+  return h('div',{class:'card'},
+    h('div',{class:'row',style:'cursor:default;padding:0 0 8px;border:0'},h('div',{class:'av'},initial(a)),
+      h('div',{},h('b',{},a.full_name||a.username||'User',roleTag(a)),h('div',{class:'mute'},'@'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · 📌 Pinned':'')))),
+    h('p',{class:'pb'},p.body),p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',acts,cm);
+}
+
+const cmt=c=>h('div',{class:'cm'},h('b',{},'@'+((c.profiles&&c.profiles.username)||'user')+' '),c.body);
+async function loadComments(p,box,cc){
+  const {data}=await db.from('comments').select('id,body,created_at,profiles(username)').eq('post_id',p.id).order('created_at').limit(50);
+  const list=h('div');(data||[]).forEach(c=>list.append(cmt(c)));
+  const inp=h('input',{placeholder:'Add a comment 😊',maxlength:'300'});
+  const send=h('button',{class:'btn',style:'margin-top:8px',onclick:async()=>{
+    const v=inp.value.trim();if(!v)return;send.disabled=true;
+    const {data:n,error}=await db.from('comments').insert({post_id:p.id,author_id:me.id,body:v}).select('id,body,created_at,profiles(username)').single();
+    send.disabled=false;if(error)return;inp.value='';list.append(cmt(n));cc.textContent=String(++p.comment_count);
+  }},'Send');
+  box.append(list,inp,send);
 }
 
 function profileCard(p){
