@@ -169,7 +169,7 @@ function compose(){
 }
 async function loadPosts(list,author){
   list.replaceChildren(h('p',{class:'mute',style:'padding:16px'},'Loading...'));
-  const {data,error}=await db.from('posts').select('*,profiles(username,full_name,role)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await db.from('posts').select('*,profiles!posts_author_id_fkey(username,full_name,role)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
   list.replaceChildren();
   if(error){list.append(h('p',{class:'msg err',style:'padding:0 16px'},'Could not load posts: '+error.message));return}
   if(!data.length){list.append(h('p',{class:'mute',style:'padding:24px 16px'},'No gists here yet. Be the first!'));return}
@@ -205,12 +205,12 @@ function postCard(p,liked,list,author){
 }
 const cmt=c=>h('div',{class:'cm'},h('b',{},'@'+((c.profiles&&c.profiles.username)||'user')+' '),c.body);
 async function loadComments(p,box,cc){
-  const {data}=await db.from('comments').select('id,body,created_at,profiles(username)').eq('post_id',p.id).order('created_at').limit(50);
+  const {data}=await db.from('comments').select('id,body,created_at,profiles!comments_author_id_fkey(username)').eq('post_id',p.id).order('created_at').limit(50);
   const list=h('div');(data||[]).forEach(c=>list.append(cmt(c)));
   const inp=h('input',{placeholder:'Add a comment 😊',maxlength:'300'});
   const send=h('button',{class:'btn',style:'margin-top:8px',onclick:async()=>{
     const v=inp.value.trim();if(!v)return;send.disabled=true;
-    const {data:n,error}=await db.from('comments').insert({post_id:p.id,author_id:me.id,body:v}).select('id,body,created_at,profiles(username)').single();
+    const {data:n,error}=await db.from('comments').insert({post_id:p.id,author_id:me.id,body:v}).select('id,body,created_at,profiles!comments_author_id_fkey(username)').single();
     send.disabled=false;if(error)return;inp.value='';list.append(cmt(n));cc.textContent=String(++p.comment_count);
   }},'Send');
   box.append(list,inp,send);
