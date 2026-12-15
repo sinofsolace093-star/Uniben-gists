@@ -4,51 +4,64 @@
 <meta charset="utf-8">
 <title>Uniben Gists</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f7f5ff;--card:#fff;--ink:#1a1733;--mute:#6b6889;--line:#e3dff5;--pri:#3b2fd0;--onpri:#fff;--gold:#ffc933;--err:#c4262e;
---head:'Bricolage Grotesque',system-ui,sans-serif;--body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121021;--card:#1c1936;--ink:#efecff;--mute:#9d99bf;--line:#2f2b52;--pri:#8f86ff;--onpri:#120f2e;--err:#ff7a80;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#121021;--card:#1c1936;--ink:#efecff;--mute:#9d99bf;--line:#2f2b52;--pri:#8f86ff;--onpri:#120f2e;--err:#ff7a80;color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#000;--card:#16181c;--ink:#e7e9ea;--mute:#71767b;--line:#2f3336;--pri:#1d9bf0;--grn:#25d366;--gold:#ffc933;--err:#f4212e;--head:'Bricolage Grotesque',system-ui,sans-serif;--body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--card:#f7f9f9;--ink:#0f1419;--mute:#536471;--line:#eff3f4;color-scheme:light}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--body)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-#app{max-width:560px;margin:0 auto;padding:16px 16px 88px}
-h1,h2{font-family:var(--head);margin:0}
-.logo{font-family:var(--head);font-weight:800;font-size:30px;letter-spacing:-.5px}
-.logo b{background:var(--gold);color:#1a1733;padding:0 8px;border-radius:8px;margin-left:4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+#app{max-width:600px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+h2{font-family:var(--head);margin:0}
+button{font:inherit;cursor:pointer}
+.logo{font-family:var(--head);font-weight:800;font-size:22px}.logo b{background:var(--gold);color:#111;padding:0 6px;border-radius:6px;margin-left:3px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--line)}
+.tb{background:none;border:0;padding:0;color:inherit}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{flex:none;padding:14px 18px;background:none;border:0;color:var(--mute);font-weight:600;position:relative;white-space:nowrap}
+.tab.on{color:var(--ink)}.tab.on::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:4px;border-radius:4px;background:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 16px}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 textarea{min-height:90px;resize:vertical}
-button{font:inherit;cursor:pointer}
-.btn{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:var(--pri);color:var(--onpri);font-weight:600}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.6}
+.btn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:99px;background:var(--pri);color:#fff;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.6}
 .link{background:none;border:0;color:var(--pri);padding:8px 0;font-weight:600}
 .msg{margin-top:12px;font-size:14px;color:var(--mute)}.msg.err{color:var(--err)}
-.row{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;text-align:left}
-.row:last-child{border-bottom:0}
-.av{width:44px;height:44px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-family:var(--head);font-weight:800;flex:none}
-.av.big{width:72px;height:72px;font-size:28px}
 .mute{color:var(--mute);font-size:14px}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--gold);color:#1a1733;margin-left:6px;font-weight:600}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;padding:16px 0;border:0;background:none;color:var(--mute);font-weight:600}
-nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
-.chip{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.chip.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
-.emo{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}.e{background:none;border:0;font-size:22px;padding:4px}
-.pb{white-space:pre-wrap;word-break:break-word;margin:4px 0}
-.pi{width:100%;border-radius:10px;margin-top:8px;max-height:420px;object-fit:cover}
-.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
-.act{background:none;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:6px 12px;font-size:14px}
-.act.on{color:#e0245e;border-color:#e0245e}
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--head);font-weight:800;color:#fff;background:var(--pri)}
+.av.big{width:84px;height:84px;font-size:32px}
+.av.ring{border:3px solid transparent;background:linear-gradient(var(--pri),var(--pri)) padding-box,linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7) border-box}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--gold);color:#111;margin-left:6px;font-weight:700}.tag.adm{background:var(--grn)}
+.post{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pbody{min-width:0;flex:1}.pb{white-space:pre-wrap;word-break:break-word;margin:2px 0}
+.pi{width:100%;border-radius:14px;margin-top:8px;max-height:420px;object-fit:cover;border:1px solid var(--line)}
+.acts{display:flex;justify-content:space-between;max-width:400px;margin-top:6px}
+.act{display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--mute);padding:6px 0;font-size:14px}
+.act.on{color:#f91880}.act.on svg{fill:currentColor}
 .cm{padding:8px 0;border-top:1px solid var(--line);font-size:15px;word-break:break-word}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;width:100%;text-align:left}
+.sec{padding:12px 16px;font-weight:700;border-bottom:1px solid var(--line)}
+.ph{display:flex;align-items:center;gap:20px;padding:16px}
+.stats{display:flex;flex:1;justify-content:space-around;text-align:center}.stats b{display:block;font-size:18px}.stats span{font-size:13px;color:var(--mute)}
+.pi2{padding:0 16px}.bio{margin:4px 0 12px;white-space:pre-wrap}
+.btns{display:flex;gap:8px;padding:0 16px 12px}.btns .btn{margin:0;flex:1;padding:9px}
+.soon{text-align:center;padding:64px 24px}.soon .big{font-family:var(--head);font-size:26px;font-weight:800;margin-bottom:8px}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border:0;background:none;color:var(--mute);font-size:11px}
+nav button.on{color:var(--ink)}nav button.on svg{stroke-width:2.8}
+.fab{position:fixed;right:max(16px,calc(50% - 284px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(29,155,240,.5);z-index:7}
+.ov{position:fixed;inset:0;background:rgba(91,112,131,.55);z-index:20;display:flex;justify-content:center;align-items:flex-start;padding-top:env(safe-area-inset-top,0px)}
+.sheet{background:var(--bg);width:100%;max-width:600px;border-radius:0 0 16px 16px;padding:12px 16px 16px;max-height:100%;overflow:auto}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.pill{padding:8px 18px;border:0;border-radius:99px;background:var(--pri);color:#fff;font-weight:700}.pill:disabled{opacity:.6}
+.row0{display:flex;gap:12px;margin-top:12px}.row0 textarea{border:0;background:none;font-size:18px;min-height:120px;padding:4px}
+.emo{display:flex;flex-wrap:wrap;gap:2px}.e{background:none;border:0;font-size:24px;padding:4px}
+.tools{display:flex;align-items:center;gap:8px;color:var(--pri);margin-top:4px}
 </style>
 </head>
 <body>
@@ -59,22 +72,25 @@ const SUPABASE_URL='https://gzwnoicwvgcilqfeptvc.supabase.co';
 const SUPABASE_KEY='sb_publishable_HVh4jLSSm0W9mPSZyKPYYg_br-_uQY4';
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
-let me=null,tab='feed',mode='login',cat=null,CATS=null;
+let me=null,tab='feed',mode='login',cat=null,CATS=null,viewing=null,feedList=null;
 
 function h(t,a={},...c){const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e[k]=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e}
+const P={home:'M3 11l9-8 9 8M5 10v10h14V10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',status:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',chat:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z',user:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',views:'M5 21V11M12 21V3M19 21v-7',flag:'M4 22V4M4 4h13l-2 4 2 4H4',pin:'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',plus:'M12 5v14M5 12h14',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'};
+function ic(n,s=22){const e=h('span',{style:'display:inline-flex'});e.innerHTML='<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[n]+'"/></svg>';return e}
 const logo=()=>h('div',{class:'logo'},'Uniben',h('b',{},'Gists'));
 const initial=p=>(p.full_name||p.username||'?').trim()[0].toUpperCase();
-const roleTag=p=>p.role==='owner'?h('span',{class:'tag'},'Owner'):p.role==='admin'?h('span',{class:'tag'},'Admin'):'';
+const av=(p,big)=>h('div',{class:'av'+(big?' big':'')+(p.role==='owner'||p.role==='admin'?' ring':'')},initial(p));
+const roleTag=p=>p.role==='owner'?h('span',{class:'tag'},'Owner'):p.role==='admin'?h('span',{class:'tag adm'},'Admin'):'';
+const nm=p=>p.full_name||p.username||'User';
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
+function shrink(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1080/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error('Image failed')),'image/jpeg',.72)};i.onerror=()=>no(new Error('Bad image'));i.src=URL.createObjectURL(f)})}
 
+/* ---------- login / signup ---------- */
 function authView(){
   app.replaceChildren();
-  const msg=h('div',{class:'msg'});
-  const f=h('div',{class:'card'});
-  const signup=mode==='signup';
-  const un=h('input',{id:'un',autocapitalize:'none',placeholder:'e.g. benboy_22'});
-  const fn=h('input',{id:'fn',placeholder:'Your name'});
-  const em=h('input',{id:'em',type:'email',placeholder:'you@example.com'});
-  const pw=h('input',{id:'pw',type:'password',placeholder:'At least 6 characters'});
+  const msg=h('div',{class:'msg'}),signup=mode==='signup';
+  const un=h('input',{autocapitalize:'none',placeholder:'e.g. benboy_22'}),fn=h('input',{placeholder:'Your name'});
+  const em=h('input',{type:'email',placeholder:'you@example.com'}),pw=h('input',{type:'password',placeholder:'At least 6 characters'});
   const go=h('button',{class:'btn',onclick:async()=>{
     msg.className='msg';msg.textContent='';go.disabled=true;
     try{
@@ -83,117 +99,110 @@ function authView(){
         if(!/^[a-z0-9_]{3,20}$/.test(u))throw new Error('Username must be 3 to 20 letters, numbers or underscores.');
         const {data,error}=await db.auth.signUp({email:em.value.trim(),password:pw.value,options:{data:{username:u,full_name:fn.value.trim()}}});
         if(error)throw new Error(/database/i.test(error.message)?'That username is already taken. Try another one.':error.message);
-        if(!data.session){msg.textContent='Account created. Check your email and tap the confirmation link, then log in.';go.disabled=false;return}
-      }else{
-        const {error}=await db.auth.signInWithPassword({email:em.value.trim(),password:pw.value});
-        if(error)throw error;
-      }
+        if(!data.session){msg.textContent='Account created. Check your email to confirm, then log in.';go.disabled=false;return}
+      }else{const {error}=await db.auth.signInWithPassword({email:em.value.trim(),password:pw.value});if(error)throw error}
       await loadMe();
     }catch(e){msg.className='msg err';msg.textContent=e.message;go.disabled=false}
   }},signup?'Create account':'Log in');
-  f.append(h('h2',{},signup?'Join the gist':'Welcome back'));
-  if(signup)f.append(h('label',{for:'un'},'Username'),un,h('label',{for:'fn'},'Full name'),fn);
-  f.append(h('label',{for:'em'},'Email'),em,h('label',{for:'pw'},'Password'),pw,go,msg,
-    h('button',{class:'link',onclick:()=>{mode=signup?'login':'signup';authView()}},signup?'I already have an account':'New here? Create an account'));
-  app.append(h('div',{style:'padding:24px 0 8px'},logo(),h('p',{class:'mute'},'Where UNIBEN talks.')),f);
+  const f=h('div',{class:'card'},h('h2',{},signup?'Join the gist':'Welcome back'));
+  if(signup)f.append(h('label',{},'Username'),un,h('label',{},'Full name'),fn);
+  f.append(h('label',{},'Email'),em,h('label',{},'Password'),pw,go,msg,h('button',{class:'link',onclick:()=>{mode=signup?'login':'signup';authView()}},signup?'I already have an account':'New here? Create an account'));
+  app.append(h('div',{style:'padding:28px 16px 0'},h('div',{class:'logo',style:'font-size:34px'},'Uniben',h('b',{},'Gists')),h('p',{class:'mute'},'Where UNIBEN talks.')),f);
 }
-
 async function loadMe(){
-  const {data:{user}}=await db.auth.getUser();
-  if(!user)return authView();
+  const {data:{user}}=await db.auth.getUser();if(!user)return authView();
   const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();
-  if(error||!data){app.replaceChildren(logo(),h('p',{class:'msg err'},'We could not load your profile. Please log out and try again.'),h('button',{class:'btn',onclick:out},'Log out'));return}
+  if(error||!data){app.replaceChildren(h('div',{class:'card'},h('p',{class:'msg err'},'We could not load your profile. Please log out and try again.'),h('button',{class:'btn',onclick:out},'Log out')));return}
   me=data;
   if(me.status==='banned'||(me.status==='suspended'&&(!me.suspended_until||new Date(me.suspended_until)>new Date()))){
-    app.replaceChildren(logo(),h('div',{class:'card'},h('h2',{},me.status==='banned'?'Account banned':'Account suspended'),h('p',{class:'mute'},'Your account cannot be used right now. Contact the site owner if you think this is a mistake.'),h('button',{class:'btn',onclick:out},'Log out')));return}
+    app.replaceChildren(h('div',{class:'card'},h('h2',{},me.status==='banned'?'Account banned':'Account suspended'),h('p',{class:'mute'},'Your account cannot be used right now. Contact the site owner if you think this is a mistake.'),h('button',{class:'btn',onclick:out},'Log out')));return}
   db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',me.id).then(()=>{});
   main();
 }
 async function out(){await db.auth.signOut();me=null;mode='login';authView()}
 
+/* ---------- shell ---------- */
 function main(){
-  app.replaceChildren(h('div',{style:'padding:8px 0'},logo()));
-  const body=h('div');app.append(body);
-  ({feed:feedView,search:searchView,me:meView})[tab](body);
-  const T=[['feed','Gists'],['search','Find people'],['me','My profile']];
-  app.append(h('nav',{},T.map(([k,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;main()}},l))));
+  app.replaceChildren();
+  const body=h('div');
+  app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),h('span',{style:'width:42px'})),body);
+  if(tab==='feed')feedView(body);
+  else if(tab==='search')searchView(body);
+  else if(tab==='status')soon(body,'Status','Share photos and 15-second videos that disappear after 12 hours. Only your friends can see them.');
+  else if(tab==='chat')soon(body,'Chats','Private messages with read ticks, online status and photo sharing.');
+  else profileView(body,me,false);
+  const T=[['feed','home','Gists'],['search','search','People'],['status','status','Status'],['chat','chat','Chats'],['me','user','Me']];
+  app.append(h('nav',{},T.map(([k,i,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;viewing=null;main()}},ic(i,24),l))));
 }
+const soon=(b,t,m)=>b.append(h('div',{class:'soon'},h('div',{class:'big'},t),h('p',{class:'mute'},m),h('span',{class:'tag adm'},'Coming soon')));
 
-function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
-function shrink(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1080/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error('Image failed')),'image/jpeg',.72)};i.onerror=()=>no(new Error('Bad image'));i.src=URL.createObjectURL(f)})}
-
+/* ---------- feed ---------- */
 async function feedView(body){
   if(!CATS){const {data}=await db.from('categories').select('id,name').order('id');CATS=data||[];cat=cat||(CATS[0]&&CATS[0].id)}
-  const list=h('div');
-  body.append(h('div',{class:'chips'},CATS.map(c=>h('button',{class:'chip'+(c.id===cat?' on':''),onclick:()=>{cat=c.id;main()}},c.name))),composer(list),list);
-  loadPosts(list);
+  feedList=h('div');
+  body.append(h('div',{class:'tabs'},CATS.map(c=>h('button',{class:'tab'+(c.id===cat?' on':''),onclick:()=>{cat=c.id;main()}},c.name))),feedList);
+  app.append(h('button',{class:'fab','aria-label':'New gist',onclick:compose},ic('plus',28)));
+  loadPosts(feedList);
 }
-
-function composer(list){
+function compose(){
   const t=h('textarea',{maxlength:'1000',placeholder:"What's the gist?"});
-  const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
-  const pic=h('span',{class:'mute'});
-  const msg=h('div',{class:'msg'});
-  file.onchange=()=>{pic.textContent=file.files[0]?' '+file.files[0].name:''};
-  const emo=h('div',{class:'emo'},'😂😍🔥😭👏🙌💯🤣😎🎉'.match(/./gu).map(e=>h('button',{class:'e',onclick:()=>{t.value+=e;t.focus()}},e)));
-  const btn=h('button',{class:'btn',onclick:async()=>{
+  const file=h('input',{type:'file',accept:'image/*',style:'display:none'}),pic=h('span',{class:'mute'}),msg=h('div',{class:'msg'});
+  file.onchange=()=>{pic.textContent=file.files[0]?file.files[0].name:''};
+  const cn=(CATS.find(c=>c.id===cat)||{}).name||'';
+  const post=h('button',{class:'pill',onclick:async()=>{
     const txt=t.value.trim();if(!txt){msg.className='msg err';msg.textContent='Write something first.';return}
-    btn.disabled=true;msg.className='msg';msg.textContent='Posting...';
+    post.disabled=true;msg.className='msg';msg.textContent='Posting...';
     try{
       let image_url=null;
-      if(file.files[0]){
-        const b=await shrink(file.files[0]);const path=me.id+'/'+Date.now()+'.jpg';
+      if(file.files[0]){const b=await shrink(file.files[0]);const path=me.id+'/'+Date.now()+'.jpg';
         const {error:ue}=await db.storage.from('post-images').upload(path,b,{contentType:'image/jpeg'});if(ue)throw ue;
-        image_url=db.storage.from('post-images').getPublicUrl(path).data.publicUrl;
-      }
+        image_url=db.storage.from('post-images').getPublicUrl(path).data.publicUrl}
       const {error}=await db.from('posts').insert({author_id:me.id,category_id:cat,body:txt,image_url});if(error)throw error;
-      t.value='';file.value='';pic.textContent='';msg.textContent='';loadPosts(list);
-    }catch(e){msg.className='msg err';msg.textContent='Could not post. '+(e.message||'')}
-    btn.disabled=false;
+      ov.remove();loadPosts(feedList);
+    }catch(e){msg.className='msg err';msg.textContent='Could not post. '+(e.message||'');post.disabled=false}
   }},'Post');
-  return h('div',{class:'card'},t,emo,h('div',{style:'margin-top:8px'},h('button',{class:'act',onclick:()=>file.click()},'📷 Add photo'),pic),file,btn,msg);
+  const emo=h('div',{class:'emo'},'😂😍🔥😭👏🙌💯🤣😎🎉🙏😅'.match(/./gu).map(e=>h('button',{class:'e',onclick:()=>{t.value+=e;t.focus()}},e)));
+  const ov=h('div',{class:'ov'},h('div',{class:'sheet'},
+    h('div',{class:'sh'},h('button',{class:'link',onclick:()=>ov.remove()},'Cancel'),h('span',{class:'mute'},'Posting in '+cn),post),
+    h('div',{class:'row0'},av(me),t),emo,h('div',{class:'tools'},h('button',{class:'tb',style:'color:var(--pri)',onclick:()=>file.click()},ic('img',24)),pic),file,msg));
+  document.body.append(ov);t.focus();
 }
-
-async function loadPosts(list){
-  list.replaceChildren(h('p',{class:'mute'},'Loading...'));
-  const {data,error}=await db.from('posts').select('*,profiles(username,full_name,role)').eq('category_id',cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+async function loadPosts(list,author){
+  list.replaceChildren(h('p',{class:'mute',style:'padding:16px'},'Loading...'));
+  const {data,error}=await db.from('posts').select('*,profiles(username,full_name,role)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
   list.replaceChildren();
-  if(error){list.append(h('p',{class:'msg err'},'Could not load posts. Did you run the Phase 2 database script?'));return}
-  if(!data.length){list.append(h('p',{class:'mute'},'No gists here yet. Be the first!'));return}
+  if(error){list.append(h('p',{class:'msg err',style:'padding:0 16px'},'Could not load posts: '+error.message));return}
+  if(!data.length){list.append(h('p',{class:'mute',style:'padding:24px 16px'},'No gists here yet. Be the first!'));return}
   const ids=data.map(p=>p.id);
   const {data:lk}=await db.from('likes').select('post_id').eq('user_id',me.id).in('post_id',ids);
   const liked=new Set((lk||[]).map(x=>x.post_id));
-  data.forEach(p=>list.append(postCard(p,liked.has(p.id),list)));
+  data.forEach(p=>list.append(postCard(p,liked.has(p.id),list,author)));
   db.from('post_views').upsert(ids.map(id=>({post_id:id,user_id:me.id})),{onConflict:'post_id,user_id',ignoreDuplicates:true}).then(()=>{});
 }
-
-function postCard(p,liked,list){
+function postCard(p,liked,list,author){
   const a=p.profiles||{};
   const lc=h('span',{},String(p.like_count));
-  const like=h('button',{class:'act'+(liked?' on':'')},'♥ ',lc);
+  const like=h('button',{class:'act'+(liked?' on':'')},ic('heart',20),lc);
   like.onclick=async()=>{
     like.disabled=true;const on=like.classList.contains('on');
     const {error}=on?await db.from('likes').delete().eq('user_id',me.id).eq('post_id',p.id):await db.from('likes').insert({user_id:me.id,post_id:p.id});
     if(!error){like.classList.toggle('on');p.like_count+=on?-1:1;lc.textContent=p.like_count}
     like.disabled=false;
   };
-  const cm=h('div',{style:'display:none'});
-  const cc=h('span',{},String(p.comment_count));
-  const cbtn=h('button',{class:'act',onclick:()=>{cm.style.display=cm.style.display==='none'?'block':'none';if(!cm.dataset.l){cm.dataset.l=1;loadComments(p,cm,cc)}}},'💬 ',cc);
-  const rep=h('button',{class:'act',onclick:async()=>{
+  const cm=h('div',{style:'display:none'}),cc=h('span',{},String(p.comment_count));
+  const cbtn=h('button',{class:'act',onclick:()=>{cm.style.display=cm.style.display==='none'?'block':'none';if(!cm.dataset.l){cm.dataset.l=1;loadComments(p,cm,cc)}}},ic('chat',20),cc);
+  const rep=h('button',{class:'act','aria-label':'Report',onclick:async()=>{
     const r=prompt('Why are you reporting this gist?');if(!r)return;
     const {error}=await db.from('reports').insert({reporter_id:me.id,target_type:'post',target_id:String(p.id),reason:r.slice(0,300)});
     alert(error?'Could not send report.':'Report sent. Thank you.');
-  }},'⚑ Report');
-  const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'mute'},'👁 '+p.view_count),rep);
-  if(me.role==='owner')acts.append(h('button',{class:'act',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list)}},p.is_pinned?'Unpin':'📌 Pin'));
-  if(me.role==='owner'||p.author_id===me.id)acts.append(h('button',{class:'act',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);loadPosts(list)}},'Delete'));
-  return h('div',{class:'card'},
-    h('div',{class:'row',style:'cursor:default;padding:0 0 8px;border:0'},h('div',{class:'av'},initial(a)),
-      h('div',{},h('b',{},a.full_name||a.username||'User',roleTag(a)),h('div',{class:'mute'},'@'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · 📌 Pinned':'')))),
-    h('p',{class:'pb'},p.body),p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',acts,cm);
+  }},ic('flag',19));
+  const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'act'},ic('views',19),String(p.view_count)),rep);
+  if(me.role==='owner')acts.append(h('button',{class:'act','aria-label':'Pin',style:p.is_pinned?'color:var(--pri)':'',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list,author)}},ic('pin',19)));
+  if(me.role==='owner'||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);loadPosts(list,author)}},ic('trash',19)));
+  return h('div',{class:'post'},av(a),h('div',{class:'pbody'},
+    h('div',{},h('b',{},nm(a)),roleTag(a),h('span',{class:'mute'},' @'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · Pinned':''))),
+    h('div',{class:'pb'},p.body),p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',acts,cm));
 }
-
 const cmt=c=>h('div',{class:'cm'},h('b',{},'@'+((c.profiles&&c.profiles.username)||'user')+' '),c.body);
 async function loadComments(p,box,cc){
   const {data}=await db.from('comments').select('id,body,created_at,profiles(username)').eq('post_id',p.id).order('created_at').limit(50);
@@ -207,43 +216,45 @@ async function loadComments(p,box,cc){
   box.append(list,inp,send);
 }
 
-function profileCard(p){
-  return h('div',{class:'card'},h('div',{class:'row',style:'cursor:default;border:0;padding:0'},
-    h('div',{class:'av big'},initial(p)),
-    h('div',{},h('h2',{style:'font-size:22px'},p.full_name||p.username,roleTag(p)),h('div',{class:'mute'},'@'+p.username),h('div',{class:'mute'},'ID: '+p.display_id))),
-    p.bio?h('p',{},p.bio):h('p',{class:'mute'},'No bio yet.'));
-}
-
+/* ---------- people + profiles ---------- */
 function searchView(body){
-  const res=h('div',{class:'card',style:'padding:4px;display:none'});
-  const box=h('input',{placeholder:'Search by username or ID (e.g. UG100001)',autocapitalize:'none'});
-  let t;
-  box.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{
+  if(viewing)return profileView(body,viewing,true);
+  const box=h('input',{placeholder:'Search by username or ID (e.g. UG100001)',autocapitalize:'none'}),res=h('div');
+  body.append(h('div',{style:'padding:12px 16px'},box),res);
+  const run=async()=>{
     const q=box.value.replace(/[^a-zA-Z0-9_]/g,'');
-    if(!q){res.style.display='none';return}
-    const {data,error}=await db.from('profiles').select('id,username,display_id,full_name,bio,role').or(`username.ilike.%${q}%,display_id.ilike.%${q}%`).limit(20);
-    res.style.display='block';res.replaceChildren();
-    if(error||!data.length){res.append(h('p',{class:'mute',style:'padding:12px'},'No one found. Check the spelling or try their ID.'));return}
-    data.forEach(p=>res.append(h('button',{class:'row',onclick:()=>{body.replaceChildren(h('button',{class:'link',onclick:main},'Back to search'),profileCard(p))}},
-      h('div',{class:'av'},initial(p)),h('div',{},h('b',{},p.full_name||p.username,roleTag(p)),h('div',{class:'mute'},'@'+p.username+'  ·  '+p.display_id)))));
-  },300)};
-  body.append(h('div',{class:'card'},h('label',{style:'margin-top:0'},'Find a student'),box),res);
+    let qb=db.from('profiles').select('id,username,display_id,full_name,bio,role').limit(20);
+    qb=q?qb.or('username.ilike.%'+q+'%,display_id.ilike.%'+q+'%'):qb.neq('id',me.id).order('created_at',{ascending:false});
+    const {data,error}=await qb;
+    res.replaceChildren(h('div',{class:'sec'},q?'Results':'Discover people'));
+    if(error||!data.length){res.append(h('p',{class:'mute',style:'padding:12px 16px'},'No one found. Check the spelling or try their ID.'));return}
+    data.forEach(p=>res.append(h('button',{class:'row',onclick:()=>{viewing=p;main()}},av(p),h('div',{},h('b',{},nm(p),roleTag(p)),h('div',{class:'mute'},'@'+p.username+' · '+p.display_id)))));
+  };
+  let t;box.oninput=()=>{clearTimeout(t);t=setTimeout(run,300)};run();
 }
-
-function meView(body){
-  body.append(profileCard(me));
-  const fn=h('input',{value:me.full_name});
-  const bio=h('textarea',{maxlength:'200'});bio.value=me.bio||'';
-  const msg=h('div',{class:'msg'});
-  const save=h('button',{class:'btn',onclick:async()=>{
-    save.disabled=true;
-    const {error}=await db.from('profiles').update({full_name:fn.value.trim(),bio:bio.value.trim()}).eq('id',me.id);
-    save.disabled=false;
-    if(error){msg.className='msg err';msg.textContent='Could not save. Try again.';return}
-    me.full_name=fn.value.trim();me.bio=bio.value.trim();msg.className='msg';msg.textContent='Saved.';
-  }},'Save changes');
-  body.append(h('div',{class:'card'},h('h2',{style:'font-size:18px'},'Edit profile'),h('label',{},'Full name'),fn,h('label',{},'Bio'),bio,save,msg),
-    h('button',{class:'btn ghost',onclick:out},'Log out'));
+const stat=(n,l)=>h('div',{},h('b',{},n),h('span',{},l));
+function profileView(body,p,back){
+  const mine=p.id===me.id,pc=h('b',{},'…'),posts=h('div');
+  if(back)body.append(h('button',{class:'link',style:'padding:12px 16px',onclick:()=>{viewing=null;main()}},'← Back'));
+  body.append(h('div',{class:'ph'},av(p,1),h('div',{class:'stats'},stat(pc,'posts'),stat('0','followers'),stat('0','following'))),
+    h('div',{class:'pi2'},h('b',{},nm(p),roleTag(p)),h('div',{class:'mute'},'@'+p.username+' · ID '+p.display_id),h('div',{class:'bio'},p.bio||'No bio yet.')));
+  const edit=h('div',{class:'card',style:'display:none'});
+  if(mine){
+    const fn=h('input',{value:me.full_name}),bio=h('textarea',{maxlength:'200'}),msg=h('div',{class:'msg'});bio.value=me.bio||'';
+    const save=h('button',{class:'btn',onclick:async()=>{
+      save.disabled=true;
+      const {error}=await db.from('profiles').update({full_name:fn.value.trim(),bio:bio.value.trim()}).eq('id',me.id);
+      save.disabled=false;if(error){msg.className='msg err';msg.textContent='Could not save. Try again.';return}
+      me.full_name=fn.value.trim();me.bio=bio.value.trim();main();
+    }},'Save changes');
+    edit.append(h('label',{style:'margin-top:0'},'Full name'),fn,h('label',{},'Bio'),bio,save,msg,h('button',{class:'btn ghost',onclick:out},'Log out'));
+    body.append(h('div',{class:'btns'},
+      h('button',{class:'btn ghost',onclick:()=>{edit.style.display=edit.style.display==='none'?'block':'none'}},'Edit profile'),
+      h('button',{class:'btn ghost',onclick:()=>{const u=location.href.split('#')[0];navigator.share?navigator.share({title:'Uniben Gists',text:'Find me on Uniben Gists: @'+me.username,url:u}).catch(()=>{}):alert(u)}},'Share profile')),edit);
+  }else body.append(h('div',{class:'btns'},h('button',{class:'btn',disabled:'true'},'Follow · soon'),h('button',{class:'btn ghost',disabled:'true'},'Message · soon')));
+  body.append(h('div',{class:'sec'},mine?'Your gists':'Gists'),posts);
+  db.from('posts').select('id',{count:'exact',head:true}).eq('author_id',p.id).then(({count})=>{pc.textContent=String(count||0)});
+  loadPosts(posts,p.id);
 }
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
