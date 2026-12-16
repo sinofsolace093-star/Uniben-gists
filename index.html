@@ -157,18 +157,23 @@ async function feedView(body){
 }
 function compose(){
   const t=h('textarea',{maxlength:'1000',placeholder:"What's the gist?"});
-  const file=h('input',{type:'file',accept:'image/*',style:'display:none'}),pic=h('span',{class:'mute'}),msg=h('div',{class:'msg'});
-  file.onchange=()=>{pic.textContent=file.files[0]?file.files[0].name:''};
+  const file=h('input',{type:'file',accept:'image/*,video/*',style:'display:none'}),pic=h('span',{class:'mute'}),msg=h('div',{class:'msg'});
+  pic.textContent='Photo or video (15 sec max)';file.onchange=()=>{pic.textContent=file.files[0]?file.files[0].name:'Photo or video (15 sec max)'};
   const cn=(CATS.find(c=>c.id===cat)||{}).name||'';
   const post=h('button',{class:'pill',onclick:async()=>{
     const txt=t.value.trim();if(!txt){msg.className='msg err';msg.textContent='Write something first.';return}
     post.disabled=true;msg.className='msg';msg.textContent='Posting...';
     try{
-      let image_url=null;
-      if(file.files[0]){const b=await shrink(file.files[0]);const path=me.id+'/'+Date.now()+'.jpg';
+      let image_url=null,video_path=null;const f=file.files[0];
+      if(f&&f.type.startsWith('video/')){
+        await checkVideo(f);video_path=me.id+'/'+Date.now()+'.'+vext(f);
+        const {error:ue}=await db.storage.from('post-videos').upload(video_path,f,{contentType:f.type});if(ue)throw ue;
+      }else if(f){
+        const b=await shrink(f);const path=me.id+'/'+Date.now()+'.jpg';
         const {error:ue}=await db.storage.from('post-images').upload(path,b,{contentType:'image/jpeg'});if(ue)throw ue;
-        image_url=db.storage.from('post-images').getPublicUrl(path).data.publicUrl}
-      const {error}=await db.from('posts').insert({author_id:me.id,category_id:cat,body:txt,image_url});if(error)throw error;
+        image_url=db.storage.from('post-images').getPublicUrl(path).data.publicUrl;
+      }
+      const {error}=await db.from('posts').insert({author_id:me.id,category_id:cat,body:txt,image_url,video_path});if(error)throw error;
       ov.remove();loadPosts(feedList);
     }catch(e){msg.className='msg err';msg.textContent='Could not post. '+(e.message||'');post.disabled=false}
   }},'Post');
@@ -209,10 +214,10 @@ function postCard(p,liked,list,author,full){
   }},ic('flag',19));
   const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'act'},ic('views',19),String(p.view_count)),rep);
   if(isMod(p))acts.append(h('button',{class:'act','aria-label':'Pin',style:p.is_pinned?'color:var(--pri)':'',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list,author)}},ic('pin',19)));
-  if(isMod(p)||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);document.querySelectorAll('.pg').forEach(x=>x.remove());loadPosts(list,author)}},ic('trash',19)));
+  if(isMod(p)||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;if(p.video_path)await db.storage.from('post-videos').remove([p.video_path]);await db.from('posts').delete().eq('id',p.id);document.querySelectorAll('.pg').forEach(x=>x.remove());loadPosts(list,author)}},ic('trash',19)));
   return h('div',{class:'post'},av(a),h('div',{class:'pbody'},
     h('div',{},h('b',{},nm(a)),roleTag(a),h('span',{class:'mute'},' @'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · Pinned':''))),
-    h('div',{class:'pb'+(!full&&p.body.length>280?' cl':'')},p.body),(!full&&p.body.length>280)?h('button',{class:'link',style:'padding:2px 0',onclick:()=>openPost(p,like.classList.contains('on'),list,author)},'Read more'):'',p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',acts,cm));
+    h('div',{class:'pb'+(!full&&p.body.length>280?' cl':'')},p.body),(!full&&p.body.length>280)?h('button',{class:'link',style:'padding:2px 0',onclick:()=>openPost(p,like.classList.contains('on'),list,author)},'Read more'):'',p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',vidBox(p),acts,cm));
 }
 function cmt(c,lk){
   let n=c.like_count||0,on=lk.has(c.id);
@@ -393,6 +398,7 @@ function viewStatus(l,i){
   document.body.append(sv);show();
 }
 async function cleanup(){
+  try{const {data:pv}=await db.rpc('expired_post_videos');if(pv&&pv.length){await db.storage.from('post-videos').remove(pv.map(x=>x.video_path));await db.rpc('clear_post_videos',{ids:pv.map(x=>x.id)})}}catch(e){}
   try{const {data:cm}=await db.rpc('expired_media');if(cm&&cm.length){await db.storage.from('chat-media').remove(cm.map(x=>x.media_path));await db.rpc('clear_media',{ids:cm.map(x=>x.id)})}}catch(e){}
   try{
     const {data}=await db.from('statuses').select('id,media_path').lte('expires_at',new Date().toISOString()).limit(50);
@@ -668,6 +674,26 @@ async function radioTab(body){
       h('button',{class:'btn ghost',onclick:async()=>{const u=(prompt('Username of the admin who will host this station')||'').trim().toLowerCase().replace('@','');if(!u)return;const {data:p}=await db.from('profiles').select('id').eq('username',u).maybeSingle();if(!p)return alert('No user with that username');call('set_station_host',{sid:s.id,uid:p.id})}},'Set host'),
       h('button',{class:'btn ghost',onclick:()=>{const n=prompt('New name',s.name);if(n)call('update_station',{sid:s.id,sname:n,sdesc:s.description||''})}},'Rename'),
       h('button',{class:'btn ghost',onclick:()=>{if(confirm('Delete '+s.name+'?'))call('delete_station',{sid:s.id})}},'Delete')))));
+}
+
+/* ---------- feed videos ---------- */
+const vext=f=>f.type==='video/webm'?'webm':f.type==='video/quicktime'?'mov':'mp4';
+async function checkVideo(f){
+  if(f.size>10485760)throw new Error('Video is too big (max 10 MB). Record a shorter or lower-quality clip.');
+  const d=await new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>ok(v.duration);v.onerror=()=>no(new Error('Could not read this video.'));v.src=URL.createObjectURL(f)});
+  if(d>15.5)throw new Error('Videos can be 15 seconds at most.');
+}
+function vidBox(p){
+  if(!p.video_expires_at)return '';
+  if(new Date(p.video_expires_at)<=new Date()||!p.video_path)return h('div',{class:'mute',style:'margin-top:8px'},'🎞 Video expired (videos last 24 hours)');
+  const b=h('button',{class:'pi',style:'height:200px;background:var(--card);color:var(--ink);font-size:16px;cursor:pointer'},'▶ Tap to play video');
+  b.onclick=async()=>{
+    b.disabled=true;b.textContent='Loading...';
+    const {data}=await db.storage.from('post-videos').createSignedUrl(p.video_path,3600);
+    if(!data){b.textContent='Could not load this video';b.disabled=false;return}
+    b.replaceWith(h('video',{src:data.signedUrl,controls:'',autoplay:'',playsinline:'',class:'pi',style:'background:#000;object-fit:contain'}));
+  };
+  return b;
 }
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
