@@ -85,7 +85,7 @@ const app=document.getElementById('app');
 let me=null,tab='feed',mode='login',cat=null,CATS=null,viewing=null,feedList=null;
 
 function h(t,a={},...c){const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e[k]=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e}
-const P={home:'M3 11l9-8 9 8M5 10v10h14V10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',status:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',chat:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z',user:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',views:'M5 21V11M12 21V3M19 21v-7',flag:'M4 22V4M4 4h13l-2 4 2 4H4',pin:'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',plus:'M12 5v14M5 12h14',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'};
+const P={shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',home:'M3 11l9-8 9 8M5 10v10h14V10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',status:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',chat:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z',user:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',views:'M5 21V11M12 21V3M19 21v-7',flag:'M4 22V4M4 4h13l-2 4 2 4H4',pin:'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',plus:'M12 5v14M5 12h14',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'};
 function ic(n,s=22){const e=h('span',{style:'display:inline-flex'});e.innerHTML='<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[n]+'"/></svg>';return e}
 const logo=()=>h('div',{class:'logo'},'Uniben',h('b',{},'Gists'));
 const initial=p=>(p.full_name||p.username||'?').trim()[0].toUpperCase();
@@ -127,7 +127,7 @@ async function loadMe(){
   if(me.status==='banned'||(me.status==='suspended'&&(!me.suspended_until||new Date(me.suspended_until)>new Date()))){
     app.replaceChildren(h('div',{class:'card'},h('h2',{},me.status==='banned'?'Account banned':'Account suspended'),h('p',{class:'mute'},'Your account cannot be used right now. Contact the site owner if you think this is a mistake.'),h('button',{class:'btn',onclick:out},'Log out')));return}
   db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',me.id).then(()=>{});cleanup();if(!window.hb){window.hb=setInterval(beat,30000);beat()}
-  main();
+  await loadMods();main();
 }
 async function out(){await db.auth.signOut();me=null;mode='login';authView()}
 
@@ -135,7 +135,7 @@ async function out(){await db.auth.signOut();me=null;mode='login';authView()}
 function main(){
   clearInterval(tm);app.replaceChildren();
   const body=h('div');
-  app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),h('span',{style:'width:42px'})),body);
+  app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),(me.role==='owner'||me.role==='admin')?h('button',{class:'tb','aria-label':'Admin panel',style:'width:42px;display:grid;place-items:center',onclick:openPanel},ic('shield',24)):h('span',{style:'width:42px'})),body);
   if(tab==='feed')feedView(body);
   else if(tab==='search')searchView(body);
   else if(tab==='status')statusView(body);
@@ -207,8 +207,8 @@ function postCard(p,liked,list,author,full){
     alert(error?'Could not send report.':'Report sent. Thank you.');
   }},ic('flag',19));
   const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'act'},ic('views',19),String(p.view_count)),rep);
-  if(me.role==='owner')acts.append(h('button',{class:'act','aria-label':'Pin',style:p.is_pinned?'color:var(--pri)':'',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list,author)}},ic('pin',19)));
-  if(me.role==='owner'||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);document.querySelectorAll('.pg').forEach(x=>x.remove());loadPosts(list,author)}},ic('trash',19)));
+  if(isMod(p))acts.append(h('button',{class:'act','aria-label':'Pin',style:p.is_pinned?'color:var(--pri)':'',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list,author)}},ic('pin',19)));
+  if(isMod(p)||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;await db.from('posts').delete().eq('id',p.id);document.querySelectorAll('.pg').forEach(x=>x.remove());loadPosts(list,author)}},ic('trash',19)));
   return h('div',{class:'post'},av(a),h('div',{class:'pbody'},
     h('div',{},h('b',{},nm(a)),roleTag(a),h('span',{class:'mute'},' @'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · Pinned':''))),
     h('div',{class:'pb'+(!full&&p.body.length>280?' cl':'')},p.body),(!full&&p.body.length>280)?h('button',{class:'link',style:'padding:2px 0',onclick:()=>openPost(p,like.classList.contains('on'),list,author)},'Read more'):'',p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',acts,cm));
@@ -476,6 +476,101 @@ function openChat(cid,p){
   };
   sb.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   document.body.append(th);load();tt=setInterval(load,3000);
+}
+
+/* ---------- owner / admin panel ---------- */
+let MYCATS=new Set();
+const isMod=p=>me.role==='owner'||MYCATS.has(p.category_id);
+async function loadMods(){const {data}=await db.from('category_admins').select('category_id').eq('user_id',me.id);MYCATS=new Set((data||[]).map(x=>x.category_id))}
+async function openPanel(){
+  if(!CATS){const {data}=await db.from('categories').select('id,name').order('id');CATS=data||[]}
+  const own=me.role==='owner',body=h('div',{style:'flex:1;overflow-y:auto'}),tabs=h('div',{class:'tabs'});
+  const th=h('div',{class:'th'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:()=>th.remove()},'←'),h('b',{},own?'Owner panel':'Admin panel')),tabs,body);
+  const T=own?[['Users',usersTab],['Reports',reportsTab],['Admins',adminsTab],['Log',logTab]]:[['Reports',reportsTab]];
+  const go=k=>{tabs.replaceChildren(...T.map(([n],i)=>h('button',{class:'tab'+(i===k?' on':''),onclick:()=>go(i)},n)));body.replaceChildren();T[k][1](body)};
+  document.body.append(th);go(0);
+}
+function usersTab(body){
+  const box=h('input',{placeholder:'Search username, name or ID',autocapitalize:'none'}),res=h('div');
+  body.append(h('div',{style:'padding:12px 16px'},box),res);
+  const run=async()=>{
+    const q=box.value.replace(/[^a-zA-Z0-9_ ]/g,'').trim();
+    let qb=db.from('profiles').select('*').order('created_at',{ascending:false}).limit(30);
+    if(q)qb=qb.or('username.ilike.%'+q+'%,display_id.ilike.%'+q+'%,full_name.ilike.%'+q+'%');
+    const {data,error}=await qb;res.replaceChildren();
+    if(error||!data.length){res.append(h('p',{class:'mute',style:'padding:12px 16px'},'No users found.'));return}
+    data.forEach(u=>res.append(h('button',{class:'row',onclick:()=>manageUser(u,run)},av(u),h('div',{style:'flex:1;min-width:0'},
+      h('b',{},nm(u),roleTag(u),u.status!=='active'?h('span',{class:'tag',style:'background:var(--err);color:#fff'},u.status):''),
+      h('div',{class:'mute'},'@'+u.username+' · '+u.display_id+' · seen '+ago(u.last_seen_at))))));
+  };
+  let t;box.oninput=()=>{clearTimeout(t);t=setTimeout(run,300)};run();
+}
+async function manageUser(u,done){
+  const ov=h('div',{class:'ov',style:'z-index:50'}),sh=h('div',{class:'sheet'});ov.append(sh);document.body.append(ov);
+  const [pc,cc,{data:ca}]=await Promise.all([
+    db.from('posts').select('id',{count:'exact',head:true}).eq('author_id',u.id),
+    db.from('comments').select('id',{count:'exact',head:true}).eq('author_id',u.id),
+    db.from('category_admins').select('category_id').eq('user_id',u.id)]);
+  const cn=id=>((CATS||[]).find(c=>c.id===id)||{}).name||'Page';
+  const run=async(fn,args,ask)=>{if(ask&&!confirm(ask))return;const {error}=await db.rpc(fn,args);if(error)return alert(error.message);ov.remove();done()};
+  const mod=(st,d,ask)=>()=>{const w=prompt('Reason (optional). Tap Cancel to stop.');if(w===null)return;run('set_account_status',{uid:u.id,new_status:st,n_days:d,why:w},ask)};
+  const B=(t,f,pr)=>h('button',{class:'btn'+(pr?'':' ghost'),style:'margin-top:10px',onclick:f},t);
+  sh.append(h('div',{class:'sh'},h('b',{},nm(u)),h('button',{class:'link',onclick:()=>ov.remove()},'Close')),
+    h('div',{class:'mute',style:'margin:8px 0'},'@'+u.username+' · '+u.display_id+' · '+u.role+' · '+u.status),
+    h('div',{class:'mute'},'Joined '+new Date(u.created_at).toLocaleDateString()+' · seen '+ago(u.last_seen_at)+' ago · '+(pc.count||0)+' gists · '+(cc.count||0)+' comments'));
+  if(u.role==='owner'){sh.append(h('p',{class:'mute'},'This is the owner account. It cannot be changed.'));return}
+  [1,7,30].forEach(d=>sh.append(B('Suspend '+d+(d===1?' day':' days'),mod('suspended',d))));
+  sh.append(B('Ban account',mod('banned',null,'Ban @'+u.username+'?')));
+  if(u.status!=='active')sh.append(B('Reactivate account',()=>run('set_account_status',{uid:u.id,new_status:'active',n_days:null,why:''}),true));
+  sh.append(h('div',{class:'sec',style:'margin:16px -16px 0'},'Page admin'));
+  (ca||[]).forEach(x=>sh.append(B('Remove admin: '+cn(x.category_id),()=>run('remove_admin',{uid:u.id,cid:x.category_id},'Remove admin rights?'))));
+  const sel=h('select',{style:'width:100%;padding:12px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);margin-top:10px'},(CATS||[]).map(c=>h('option',{value:c.id},c.name)));
+  sh.append(sel,B('Make admin of this page',()=>run('appoint_admin',{uid:u.id,cid:+sel.value}),true));
+}
+async function reportsTab(body){
+  const res=h('div');body.append(res);
+  const {data,error}=await db.from('reports').select('*,profiles!reports_reporter_id_fkey(username)').order('created_at',{ascending:false}).limit(50);
+  if(error){res.append(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
+  const pids=data.filter(r=>r.target_type==='post'&&/^\d+$/.test(r.target_id)).map(r=>+r.target_id);
+  const {data:ps}=pids.length?await db.from('posts').select('id,body,category_id,author_id,profiles!posts_author_id_fkey(username)').in('id',pids):{data:[]};
+  const P={};(ps||[]).forEach(p=>{P[p.id]=p});
+  res.append(h('div',{class:'sec'},'Reports'));
+  if(!data.length)res.append(h('p',{class:'mute',style:'padding:12px 16px'},'No reports. All quiet.'));
+  const again=()=>{body.replaceChildren();reportsTab(body)};
+  data.forEach(r=>{
+    const p=P[r.target_id];
+    const card=h('div',{class:'card'},h('div',{class:'mute'},'Reported by @'+((r.profiles&&r.profiles.username)||'?')+' · '+ago(r.created_at)+' · '+r.status),
+      h('p',{style:'margin:6px 0'},'Reason: '+r.reason),
+      p?h('div',{class:'cm'},h('b',{},'@'+((p.profiles&&p.profiles.username)||'?')+': '),p.body.slice(0,300)):h('p',{class:'mute'},'Post already deleted.'));
+    const rs=async st=>{const {error}=await db.rpc('resolve_report',{rid:r.id,new_status:st});if(error)return alert(error.message);again()};
+    if(r.status==='open'){
+      const row=h('div',{class:'btns',style:'padding:8px 0 0'});
+      if(p)row.append(h('button',{class:'btn',onclick:async()=>{if(!confirm('Delete this gist?'))return;const {error}=await db.from('posts').delete().eq('id',p.id);if(error)return alert(error.message);rs('actioned')}},'Delete post'));
+      if(p&&me.role==='owner')row.append(h('button',{class:'btn ghost',onclick:async()=>{if(!confirm('Ban this author?'))return;const {error}=await db.rpc('set_account_status',{uid:p.author_id,new_status:'banned',n_days:null,why:'Report #'+r.id});if(error)return alert(error.message);rs('actioned')}},'Ban author'));
+      row.append(h('button',{class:'btn ghost',onclick:()=>rs('reviewed')},'Dismiss'));
+      card.append(row);
+    }
+    res.append(card);
+  });
+}
+async function adminsTab(body){
+  const {data,error}=await db.from('category_admins').select('user_id,category_id,profiles!category_admins_user_id_fkey(id,username,full_name,role)');
+  body.append(h('p',{class:'mute',style:'padding:12px 16px'},'To appoint an admin: Users, tap a person, then Make admin of this page.'));
+  if(error){body.append(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
+  (CATS||[]).forEach(c=>{
+    body.append(h('div',{class:'sec'},c.name));
+    const l=data.filter(x=>x.category_id===c.id);
+    if(!l.length)body.append(h('p',{class:'mute',style:'padding:8px 16px'},'No admin yet.'));
+    l.forEach(x=>{const u=x.profiles||{};body.append(h('div',{class:'row'},av(u),h('div',{style:'flex:1'},h('b',{},nm(u)),h('div',{class:'mute'},'@'+u.username)),
+      h('button',{class:'act',onclick:async()=>{if(!confirm('Remove admin rights?'))return;const {error}=await db.rpc('remove_admin',{uid:x.user_id,cid:c.id});if(error)return alert(error.message);body.replaceChildren();adminsTab(body)}},'Remove')))});
+  });
+}
+async function logTab(body){
+  const {data,error}=await db.from('moderation_actions').select('action,detail,created_at,actor:profiles!moderation_actions_actor_id_fkey(username),target:profiles!moderation_actions_target_user_id_fkey(username)').order('created_at',{ascending:false}).limit(40);
+  body.append(h('div',{class:'sec'},'Recent actions'));
+  if(error){body.append(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
+  if(!data.length)body.append(h('p',{class:'mute',style:'padding:12px 16px'},'Nothing yet.'));
+  data.forEach(a=>body.append(h('div',{class:'cm',style:'padding:10px 16px'},h('b',{},'@'+((a.actor&&a.actor.username)||'?')+' '),a.action.replace('_',' ')+' → @'+((a.target&&a.target.username)||'?'),h('span',{class:'mute'},(a.detail?' · '+a.detail:'')+' · '+ago(a.created_at)))));
 }
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
