@@ -77,6 +77,7 @@ nav button{position:relative}.bdg{position:absolute;top:2px;left:54%;background:
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/livekit-client/2.15.6/livekit-client.umd.min.js"></script>
 <script>
 const SUPABASE_URL='https://gzwnoicwvgcilqfeptvc.supabase.co';
 const SUPABASE_KEY='sb_publishable_HVh4jLSSm0W9mPSZyKPYYg_br-_uQY4';
@@ -85,7 +86,7 @@ const app=document.getElementById('app');
 let me=null,tab='feed',mode='login',cat=null,CATS=null,viewing=null,feedList=null;
 
 function h(t,a={},...c){const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e[k]=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e}
-const P={shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',home:'M3 11l9-8 9 8M5 10v10h14V10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',status:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',chat:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z',user:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',views:'M5 21V11M12 21V3M19 21v-7',flag:'M4 22V4M4 4h13l-2 4 2 4H4',pin:'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',plus:'M12 5v14M5 12h14',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'};
+const P={radio:'M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',home:'M3 11l9-8 9 8M5 10v10h14V10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',status:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',chat:'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z',user:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',views:'M5 21V11M12 21V3M19 21v-7',flag:'M4 22V4M4 4h13l-2 4 2 4H4',pin:'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',plus:'M12 5v14M5 12h14',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'};
 function ic(n,s=22){const e=h('span',{style:'display:inline-flex'});e.innerHTML='<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[n]+'"/></svg>';return e}
 const logo=()=>h('div',{class:'logo'},'Uniben',h('b',{},'Gists'));
 const initial=p=>(p.full_name||p.username||'?').trim()[0].toUpperCase();
@@ -135,7 +136,7 @@ async function out(){await db.auth.signOut();me=null;mode='login';authView()}
 function main(){
   clearInterval(tm);app.replaceChildren();
   const body=h('div');
-  app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),(me.role==='owner'||me.role==='admin')?h('button',{class:'tb','aria-label':'Admin panel',style:'width:42px;display:grid;place-items:center',onclick:openPanel},ic('shield',24)):h('span',{style:'width:42px'})),body);
+  app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),h('div',{style:'display:flex;gap:10px;justify-content:flex-end;min-width:42px'},h('button',{class:'tb','aria-label':'Radio',onclick:openRadio},ic('radio',24)),(me.role==='owner'||me.role==='admin')?h('button',{class:'tb','aria-label':'Admin panel',onclick:openPanel},ic('shield',24)):'')),body);
   if(tab==='feed')feedView(body);
   else if(tab==='search')searchView(body);
   else if(tab==='status')statusView(body);
@@ -486,7 +487,7 @@ async function openPanel(){
   if(!CATS){const {data}=await db.from('categories').select('id,name').order('id');CATS=data||[]}
   const own=me.role==='owner',body=h('div',{style:'flex:1;overflow-y:auto'}),tabs=h('div',{class:'tabs'});
   const th=h('div',{class:'th'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:()=>th.remove()},'←'),h('b',{},own?'Owner panel':'Admin panel')),tabs,body);
-  const T=own?[['Users',usersTab],['Reports',reportsTab],['Admins',adminsTab],['Log',logTab]]:[['Reports',reportsTab]];
+  const T=own?[['Users',usersTab],['Reports',reportsTab],['Admins',adminsTab],['Radio',radioTab],['Log',logTab]]:[['Reports',reportsTab]];
   const go=k=>{tabs.replaceChildren(...T.map(([n],i)=>h('button',{class:'tab'+(i===k?' on':''),onclick:()=>go(i)},n)));body.replaceChildren();T[k][1](body)};
   document.body.append(th);go(0);
 }
@@ -571,6 +572,102 @@ async function logTab(body){
   if(error){body.append(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
   if(!data.length)body.append(h('p',{class:'mute',style:'padding:12px 16px'},'Nothing yet.'));
   data.forEach(a=>body.append(h('div',{class:'cm',style:'padding:10px 16px'},h('b',{},'@'+((a.actor&&a.actor.username)||'?')+' '),a.action.replace('_',' ')+' → @'+((a.target&&a.target.username)||'?'),h('span',{class:'mute'},(a.detail?' · '+a.detail:'')+' · '+ago(a.created_at)))));
+}
+
+/* ---------- radio ---------- */
+let rt=null;
+async function lk(action,sid,extra){
+  const {data,error}=await db.functions.invoke('radio-token',{body:Object.assign({action,station_id:sid},extra||{})});
+  if(error)throw new Error('The radio server is not set up yet ('+error.message+')');
+  if(data&&data.error)throw new Error(data.error);
+  return data;
+}
+async function openRadio(){
+  const list=h('div',{style:'flex:1;overflow-y:auto'});
+  const th=h('div',{class:'th'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:()=>{clearInterval(rt);th.remove()}},'←'),h('b',{},'Radio')),list);
+  document.body.append(th);
+  const load=async()=>{
+    const {data,error}=await db.from('radio_stations').select('id,name,description,is_live,host_id,profiles!radio_stations_host_id_fkey(username,full_name)').order('id');
+    if(error){list.replaceChildren(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
+    list.replaceChildren(h('div',{class:'sec'},'Stations'),...(data.length?data.map(s=>h('button',{class:'row',onclick:()=>stationRoom(s)},
+      h('div',{class:'av',style:s.is_live?'background:var(--err)':'background:var(--card);color:var(--mute)'},ic('radio',22)),
+      h('div',{style:'flex:1;min-width:0'},h('b',{},s.name),h('div',{class:'mute'},(s.description||'')+(s.profiles?' · Host: '+nm(s.profiles):' · No host yet'))),
+      s.is_live?h('span',{class:'tag',style:'background:var(--err);color:#fff'},'LIVE'):h('span',{class:'mute'},'Offline'))):[h('p',{class:'mute',style:'padding:16px'},'No stations yet. The owner can create them in the admin panel.')]));
+  };
+  await load();rt=setInterval(load,10000);
+}
+function stationRoom(s){
+  let rm=null,pub=false,req='',leaving=false,busy=false,live=s.is_live,auto=s.host_id===me.id;
+  const staff=me.role==='owner'||s.host_id===me.id;
+  const info=h('div',{class:'mute',style:'padding:12px 16px'}),stage=h('div'),ctl=h('div',{class:'btns',style:'flex-wrap:wrap'}),reqs=h('div'),msg=h('div',{class:'msg',style:'padding:0 16px'});
+  const say=(t,e)=>{msg.className='msg'+(e?' err':'');msg.textContent=t};
+  const th=h('div',{class:'th',style:'z-index:45'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Leave',onclick:()=>leave()},'←'),h('b',{},s.name)),
+    h('div',{style:'flex:1;overflow-y:auto'},info,ctl,msg,h('div',{class:'sec'},'On stage'),stage,reqs));
+  const stop=async()=>{const o=rm;rm=null;if(o)try{await o.disconnect()}catch(e){}document.querySelectorAll('audio[data-rd]').forEach(e=>e.remove())};
+  const leave=async()=>{leaving=true;clearInterval(t);if(!staff&&(req==='pending'||req==='approved'))db.rpc('cancel_request',{sid:s.id});await stop();th.remove()};
+  const connect=async()=>{
+    if(busy)return;busy=true;
+    try{
+      const tk=await lk('join',s.id);pub=tk.canPublish;await stop();
+      const L=LivekitClient.RoomEvent,r=rm=new LivekitClient.Room();
+      r.on(L.TrackSubscribed,tr=>{if(tr.kind==='audio'){const e=tr.attach();e.dataset.rd=1;document.body.append(e)}});
+      r.on(L.TrackUnsubscribed,tr=>tr.detach().forEach(e=>e.remove()));
+      [L.ParticipantConnected,L.ParticipantDisconnected,L.TrackMuted,L.TrackUnmuted,L.ActiveSpeakersChanged,L.LocalTrackPublished,L.ParticipantPermissionsChanged].forEach(ev=>r.on(ev,draw));
+      r.on(L.Disconnected,()=>{if(!leaving&&rm===r){rm=null;setTimeout(connect,1000)}});
+      await r.connect(tk.url,tk.token);await r.startAudio();
+      if(pub&&auto){try{await r.localParticipant.setMicrophoneEnabled(true)}catch(e){say('Allow the microphone to speak.',true)}}
+      say('');
+    }catch(e){say(e.message||'Could not join',true)}
+    busy=false;draw();
+  };
+  const draw=()=>{
+    ctl.replaceChildren();
+    const B=(t,f,p)=>h('button',{class:'btn'+(p?'':' ghost'),onclick:f},t);
+    if(!rm){
+      info.textContent=live?'Connecting...':'This station is offline.';
+      if(staff&&!live)ctl.append(B('🔴 Go live',async()=>{const {error}=await db.rpc('set_live',{sid:s.id,live:true});if(error)return say(error.message,true);live=true;s.is_live=true;auto=true;connect()},true));
+      return;
+    }
+    const ps=[rm.localParticipant,...rm.remoteParticipants.values()],on=ps.filter(p=>p.permissions&&p.permissions.canPublish);
+    info.textContent=(ps.length-on.length)+' listening · '+on.length+' on stage';
+    stage.replaceChildren(...(on.length?on.map(p=>h('div',{class:'row',style:'cursor:default'},h('div',{class:'av'+(p.isSpeaking?' ring':'')},((p.name||'?')[0]).toUpperCase()),
+      h('div',{style:'flex:1'},h('b',{},(p.name||'User')+(p===rm.localParticipant?' (you)':'')),h('div',{class:'mute'},p.isMicrophoneEnabled?'🎙 mic on':'mic off')),
+      staff&&p!==rm.localParticipant?h('button',{class:'act',onclick:()=>removeSpeaker(p.identity)},'Remove'):'')):[h('p',{class:'mute',style:'padding:12px 16px'},'Nobody is speaking yet.')]));
+    if(pub){const m=rm.localParticipant.isMicrophoneEnabled;ctl.append(B(m?'🎙 Mute mic':'🎙 Unmute mic',async()=>{try{await rm.localParticipant.setMicrophoneEnabled(!m)}catch(e){say('Allow the microphone to speak.',true)}draw()},!m))}
+    else if(req==='pending')ctl.append(B('Request sent · Cancel',async()=>{await db.rpc('cancel_request',{sid:s.id});req='';draw()}));
+    else ctl.append(B('🙋 Request to speak',async()=>{const {error}=await db.rpc('request_to_speak',{sid:s.id});if(error)return say(error.message,true);req='pending';say('The host will see your request.');draw()},true));
+    if(staff)ctl.append(B('End broadcast',async()=>{if(!confirm('End this broadcast for everyone?'))return;try{await lk('end',s.id)}catch(e){}await db.rpc('set_live',{sid:s.id,live:false});leave()}));
+  };
+  const pending=async()=>{
+    const {data}=await db.from('radio_requests').select('user_id,profiles!radio_requests_user_id_fkey(username,full_name)').eq('station_id',s.id).eq('state','pending');
+    reqs.replaceChildren(...(data&&data.length?[h('div',{class:'sec'},'Requests to speak'),...data.map(r=>{const u=r.profiles||{};return h('div',{class:'row',style:'cursor:default'},h('div',{style:'flex:1'},h('b',{},nm(u)),h('div',{class:'mute'},'@'+u.username)),
+      h('button',{class:'pill',onclick:()=>answer(r.user_id,'approved')},'Bring up'),h('button',{class:'act',onclick:()=>answer(r.user_id,'denied')},'No'))})]:[]));
+  };
+  const answer=async(uid,st)=>{const {error}=await db.rpc('answer_request',{sid:s.id,uid,new_state:st});if(error)say(error.message,true);pending()};
+  const removeSpeaker=async id=>{try{await lk('kick',s.id,{identity:id})}catch(e){}await db.rpc('answer_request',{sid:s.id,uid:id,new_state:'ended'});draw()};
+  const poll=async()=>{
+    const [{data:st},{data:rq}]=await Promise.all([db.from('radio_stations').select('is_live').eq('id',s.id).maybeSingle(),db.from('radio_requests').select('state').eq('station_id',s.id).eq('user_id',me.id).maybeSingle()]);
+    req=rq?rq.state:'';if(st)live=st.is_live;
+    if(!staff&&!live&&rm){await stop();say('The broadcast has ended.')}
+    else if(!staff&&rm&&!busy&&((req==='approved')!==pub)){say(req==='approved'?"You're on stage! Tap Unmute to speak.":'');await connect()}
+    if(staff)pending();draw();
+  };
+  document.body.append(th);
+  const t=setInterval(poll,3000);
+  if(live)connect();else draw();
+}
+async function radioTab(body){
+  const {data,error}=await db.from('radio_stations').select('id,name,description,host_id,profiles!radio_stations_host_id_fkey(username)').order('id');
+  const again=()=>{body.replaceChildren();radioTab(body)};
+  const call=async(fn,a)=>{const {error}=await db.rpc(fn,a);if(error)alert(error.message);else again()};
+  body.append(h('div',{style:'padding:12px 16px'},h('button',{class:'btn',style:'margin:0',onclick:()=>{const n=prompt('Station name');if(!n)return;call('create_station',{sname:n,sdesc:prompt('Short description (optional)')||''})}},'+ New station')),
+    h('p',{class:'mute',style:'padding:0 16px'},'Up to 10 stations. The host must be an admin.'));
+  if(error){body.append(h('p',{class:'msg err',style:'padding:0 16px'},error.message));return}
+  data.forEach(s=>body.append(h('div',{class:'card'},h('b',{},s.name),h('div',{class:'mute'},'Host: '+(s.profiles?'@'+s.profiles.username:'none yet')),
+    h('div',{class:'btns',style:'padding:10px 0 0;flex-wrap:wrap'},
+      h('button',{class:'btn ghost',onclick:async()=>{const u=(prompt('Username of the admin who will host this station')||'').trim().toLowerCase().replace('@','');if(!u)return;const {data:p}=await db.from('profiles').select('id').eq('username',u).maybeSingle();if(!p)return alert('No user with that username');call('set_station_host',{sid:s.id,uid:p.id})}},'Set host'),
+      h('button',{class:'btn ghost',onclick:()=>{const n=prompt('New name',s.name);if(n)call('update_station',{sid:s.id,sname:n,sdesc:s.description||''})}},'Rename'),
+      h('button',{class:'btn ghost',onclick:()=>{if(confirm('Delete '+s.name+'?'))call('delete_station',{sid:s.id})}},'Delete')))));
 }
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
