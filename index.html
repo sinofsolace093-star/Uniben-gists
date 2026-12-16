@@ -118,7 +118,7 @@ function authView(){
   const f=h('div',{class:'card'},h('h2',{},signup?'Join the gist':'Welcome back'));
   if(signup)f.append(h('label',{},'Username'),un,h('label',{},'Full name'),fn);
   f.append(h('label',{},'Email'),em,h('label',{},'Password'),pw,go,msg,h('button',{class:'link',onclick:()=>{mode=signup?'login':'signup';authView()}},signup?'I already have an account':'New here? Create an account'));
-  app.append(h('div',{style:'padding:28px 16px 0'},h('div',{class:'logo',style:'font-size:34px'},'Uniben',h('b',{},'Gists')),h('p',{class:'mute'},'Where UNIBEN talks.')),f);
+  app.append(h('div',{style:'padding:28px 16px 0'},h('div',{class:'logo',style:'font-size:34px'},'Uniben',h('b',{},'Gists')),h('p',{class:'mute'},'Where UNIBEN talks.')),f,legalLinks());
 }
 async function loadMe(){
   const {data:{user}}=await db.auth.getUser();if(!user)return authView();
@@ -141,7 +141,7 @@ function main(){
   else if(tab==='search')searchView(body);
   else if(tab==='status')statusView(body);
   else if(tab==='chat')chatView(body);
-  else profileView(body,me,false);
+  else{profileView(body,me,false);body.append(legalLinks())}
   const T=[['feed','home','Gists'],['search','search','People'],['status','status','Status'],['chat','chat','Chats'],['me','user','Me']];
   app.append(h('nav',{},T.map(([k,i,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{tab=k;viewing=null;main()}},ic(i,24),l,k==='chat'?(bdg=h('span',{class:'bdg'})):''))));updBadge();
 }
@@ -185,7 +185,7 @@ function compose(){
 }
 async function loadPosts(list,author){
   list.replaceChildren(h('p',{class:'mute',style:'padding:16px'},'Loading...'));
-  const {data,error}=await db.from('posts').select('*,profiles!posts_author_id_fkey(username,full_name,role)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await db.from('posts').select('*,profiles!posts_author_id_fkey(id,username,display_id,full_name,bio,role)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
   list.replaceChildren();
   if(error){list.append(h('p',{class:'msg err',style:'padding:0 16px'},'Could not load posts: '+error.message));return}
   if(!data.length){list.append(h('p',{class:'mute',style:'padding:24px 16px'},'No gists here yet. Be the first!'));return}
@@ -215,8 +215,9 @@ function postCard(p,liked,list,author,full){
   const acts=h('div',{class:'acts'},like,cbtn,h('span',{class:'act'},ic('views',19),String(p.view_count)),rep);
   if(isMod(p))acts.append(h('button',{class:'act','aria-label':'Pin',style:p.is_pinned?'color:var(--pri)':'',onclick:async()=>{await db.rpc('pin_post',{pid:p.id,pin:!p.is_pinned});loadPosts(list,author)}},ic('pin',19)));
   if(isMod(p)||p.author_id===me.id)acts.append(h('button',{class:'act','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this gist?'))return;if(p.video_path)await db.storage.from('post-videos').remove([p.video_path]);await db.from('posts').delete().eq('id',p.id);document.querySelectorAll('.pg').forEach(x=>x.remove());loadPosts(list,author)}},ic('trash',19)));
-  return h('div',{class:'post'},av(a),h('div',{class:'pbody'},
-    h('div',{},h('b',{},nm(a)),roleTag(a),h('span',{class:'mute'},' @'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · Pinned':''))),
+  const au=Object.assign({},a,{id:p.author_id}),go=()=>openProfile(au);
+  return h('div',{class:'post'},h('button',{class:'tb','aria-label':'View profile',style:'align-self:flex-start',onclick:go},av(a)),h('div',{class:'pbody'},
+    h('div',{},h('button',{class:'tb',style:'font-weight:700;text-align:left',onclick:go},nm(a)),roleTag(a),h('span',{class:'mute'},' @'+a.username+' · '+ago(p.created_at)+(p.is_pinned?' · Pinned':''))),
     h('div',{class:'pb'+(!full&&p.body.length>280?' cl':'')},p.body),(!full&&p.body.length>280)?h('button',{class:'link',style:'padding:2px 0',onclick:()=>openPost(p,like.classList.contains('on'),list,author)},'Read more'):'',p.image_url?h('img',{src:p.image_url,class:'pi',loading:'lazy',alt:''}):'',vidBox(p),acts,cm));
 }
 function cmt(c,lk){
@@ -226,10 +227,10 @@ function cmt(c,lk){
     const {error}=on?await db.from('comment_likes').delete().eq('user_id',me.id).eq('comment_id',c.id):await db.from('comment_likes').insert({user_id:me.id,comment_id:c.id});
     if(!error){on=!on;n+=on?1:-1;cnt.textContent=String(n);b.classList.toggle('on',on)}b.disabled=false};
   const u=c.profiles&&c.profiles.username;
-  return h('div',{class:'cm'},h('div',{},h('b',{},'@'+(u||'user')+' '),h('span',{class:'mute'},ago(c.created_at))),h('div',{style:'white-space:pre-wrap'},c.body),b);
+  return h('div',{class:'cm'},h('div',{},h('button',{class:'tb',style:'font-weight:700','aria-label':'View profile',onclick:()=>c.profiles&&c.profiles.id&&openProfile(c.profiles)},'@'+(u||'user')+' '),h('span',{class:'mute'},ago(c.created_at))),h('div',{style:'white-space:pre-wrap'},c.body),b);
 }
 async function loadComments(p,box,cc){
-  const sel='id,body,created_at,like_count,profiles!comments_author_id_fkey(username)';
+  const sel='id,body,created_at,like_count,profiles!comments_author_id_fkey(id,username,display_id,full_name,bio,role)';
   const {data}=await db.from('comments').select(sel).eq('post_id',p.id).order('created_at').limit(100);
   const ids=(data||[]).map(c=>c.id);
   const {data:l}=ids.length?await db.from('comment_likes').select('comment_id').eq('user_id',me.id).in('comment_id',ids):{data:[]};
@@ -695,6 +696,44 @@ function vidBox(p){
   };
   return b;
 }
+
+/* ---------- profile overlay + legal pages ---------- */
+function openProfile(u){
+  const body=h('div',{style:'flex:1;overflow-y:auto'});
+  const th=h('div',{class:'th',style:'z-index:48'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:()=>th.remove()},'←'),h('b',{},'@'+u.username)),body);
+  document.body.append(th);profileView(body,u,false);
+}
+const CONTACT_EMAIL='';
+const LEGAL={
+terms:['Terms of Use',[
+['About','Uniben Gists is an independent, student-run community site. It is not owned by, run by, or endorsed by the University of Benin. "UNIBEN" is used only to say who the site is for.'],
+['Who can use it','You must be at least 16. If you are under 18 you need permission from a parent or guardian. Keep your password safe, and use one account only. You are responsible for what happens on your account.'],
+['Your content','You keep ownership of what you post. By posting, you let us show it on the site to other users. You are responsible for everything you post, including photos, videos, comments, statuses, messages and radio talk.'],
+['What is not allowed','Harassment, threats, hate or bullying. Sexual content involving anyone under 18, or shared without consent. Illegal content or scams. Leaking exam questions or selling cheating services. Impersonating someone. Sharing other people\'s private information. Spam. Trying to break or misuse the site.'],
+['Moderation','The owner and page admins can remove content and suspend or ban accounts that break these rules, with or without warning. Use the Report button to flag a gist. The owner can reactivate accounts.'],
+['Disappearing media','Statuses and photos sent in chats disappear after 12 hours. Videos in the feed disappear after 24 hours. Other people may still save or screenshot your content, and we cannot stop that, so only share what you are comfortable sharing.'],
+['Radio','Be respectful on radio stations. Hosts and the owner can remove speakers at any time.'],
+['No guarantees','The site is free and provided "as is". It may change, break or stop at any time. We are not responsible for what users post, or for losses from using the site, as far as the law allows.'],
+['Changes and law','We may update these terms and will show the new date. Continuing to use the site means you accept the changes. These terms are governed by the laws of the Federal Republic of Nigeria.'],
+['Effective date','December 16, 2026']]],
+privacy:['Privacy Policy',[
+['What we collect','Your email and password (the password is handled securely by our login provider; we cannot read it). Your username, name and bio. What you create: gists, comments, likes, photos, videos, statuses, chat messages, friend requests, follows and radio requests. Activity such as when you were last online and how many people viewed a gist. Technical data such as your IP address, which our hosting providers receive when you connect.'],
+['How we use it','To run the site: show your profile and gists, deliver messages, keep the community safe and handle reports. We do not sell your data and we do not show ads.'],
+['Who can see what','Your profile and gists can be seen by logged-in users. Statuses can be seen only by your friends. Chat messages can be seen only by the two people in the chat. The owner and admins can see reports, and the owner can see account details in the admin panel.'],
+['How long we keep it','Statuses and chat photos are deleted after 12 hours, and feed videos after 24 hours. Text gists, comments and messages stay until deleted. You can delete your own gists and statuses. To delete your account and data, contact the site owner.'],
+['Services we use','Supabase (database, login and file storage), GitHub Pages (website hosting), LiveKit (live radio audio) and Google Fonts (text style). Your data may be stored or processed outside Nigeria by these providers.'],
+['Your rights','You can ask to see, correct or delete your information at any time by contacting us. We aim to follow the Nigeria Data Protection Act 2023.'],
+['Security and children','We use reasonable security, but no website is perfectly safe. The site is for people aged 16 and over.'],
+['Changes','We may update this policy and will show the new date.'],
+['Effective date','December 16, 2026']]]};
+function openLegal(k){
+  const [title,secs]=LEGAL[k];
+  const kids=secs.map(([t,x])=>h('div',{style:'padding:10px 16px'},h('b',{},t),h('p',{style:'margin:4px 0;color:var(--mute)'},x)));
+  kids.push(h('p',{class:'mute',style:'padding:10px 16px 40px'},'Contact: the site owner, through the app (look for the Owner badge)'+(CONTACT_EMAIL?' or '+CONTACT_EMAIL:'')+'.'));
+  const th=h('div',{class:'th',style:'z-index:60'},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Close',onclick:()=>th.remove()},'←'),h('b',{},title)),h('div',{style:'flex:1;overflow-y:auto'},...kids));
+  document.body.append(th);
+}
+const legalLinks=()=>h('div',{class:'mute',style:'padding:16px;text-align:center'},'By using Uniben Gists you agree to our ',h('button',{class:'link',style:'padding:0',onclick:()=>openLegal('terms')},'Terms'),' and ',h('button',{class:'link',style:'padding:0',onclick:()=>openLegal('privacy')},'Privacy Policy'),'.');
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
 </script>
