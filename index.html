@@ -63,6 +63,10 @@ nav button.on{color:var(--ink)}nav button.on svg{stroke-width:2.8}
 .emo{display:flex;flex-wrap:wrap;gap:2px}.e{background:none;border:0;font-size:24px;padding:4px}
 .tools{display:flex;align-items:center;gap:8px;color:var(--pri);margin-top:4px}
 .cl{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.strip{display:flex;gap:14px;overflow-x:auto;padding:14px 16px}.sc{flex:none;width:68px;text-align:center;background:none;border:0;color:var(--ink);font-size:12px;padding:0}.sc .av{width:60px;height:60px;margin:0 auto 4px;font-size:22px}.sc span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column;color:#fff;padding-top:env(safe-area-inset-top,0px)}.svb{display:flex;gap:4px;padding:10px 12px 0}.svb i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35)}.svb i.on{background:#fff}
+.svm{flex:1;display:grid;place-items:center;position:relative;min-height:0}.svm img,.svm video{max-width:100%;max-height:100%}.svt{padding:24px;font-size:26px;text-align:center;font-weight:700;word-break:break-word}
+.svc{position:absolute;bottom:0;left:0;right:0;padding:16px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.65))}.z{position:absolute;top:0;bottom:70px;width:22%;background:none;border:0}
 </style>
 </head>
 <body>
@@ -117,7 +121,7 @@ async function loadMe(){
   me=data;
   if(me.status==='banned'||(me.status==='suspended'&&(!me.suspended_until||new Date(me.suspended_until)>new Date()))){
     app.replaceChildren(h('div',{class:'card'},h('h2',{},me.status==='banned'?'Account banned':'Account suspended'),h('p',{class:'mute'},'Your account cannot be used right now. Contact the site owner if you think this is a mistake.'),h('button',{class:'btn',onclick:out},'Log out')));return}
-  db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',me.id).then(()=>{});
+  db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',me.id).then(()=>{});cleanup();
   main();
 }
 async function out(){await db.auth.signOut();me=null;mode='login';authView()}
@@ -129,7 +133,7 @@ function main(){
   app.append(h('div',{class:'top'},h('button',{class:'tb',onclick:()=>{viewing=null;tab='me';main()}},av(me)),logo(),h('span',{style:'width:42px'})),body);
   if(tab==='feed')feedView(body);
   else if(tab==='search')searchView(body);
-  else if(tab==='status')soon(body,'Status','Share photos and 15-second videos that disappear after 12 hours. Only your friends can see them.');
+  else if(tab==='status')statusView(body);
   else if(tab==='chat')soon(body,'Chats','Private messages with read ticks, online status and photo sharing.');
   else profileView(body,me,false);
   const T=[['feed','home','Gists'],['search','search','People'],['status','status','Status'],['chat','chat','Chats'],['me','user','Me']];
@@ -315,6 +319,81 @@ async function requests(body){
       h('button',{class:'act',onclick:async()=>{await db.from('friendships').delete().eq('id',r.id);row.remove()}},'Decline'));
     box.append(row);
   });
+}
+
+/* ---------- statuses ---------- */
+async function statusView(body){
+  const strip=h('div',{class:'strip'});
+  body.append(h('div',{class:'sec'},'Status'),strip);
+  strip.append(h('button',{class:'sc',onclick:addStatus},h('div',{class:'av',style:'background:var(--card);border:2px dashed var(--line);color:var(--pri);font-size:28px'},'+'),h('span',{},'Add status')));
+  const {data,error}=await db.from('statuses').select('id,user_id,body,media_path,media_type,created_at,profiles!statuses_user_id_fkey(username,full_name,role)').gt('expires_at',new Date().toISOString()).order('created_at');
+  if(error){body.append(h('p',{class:'msg err',style:'padding:0 16px'},'Could not load statuses: '+error.message));return}
+  const g={};(data||[]).forEach(s=>(g[s.user_id]=g[s.user_id]||[]).push(s));
+  const ids=Object.keys(g).sort((a,b)=>a===me.id?-1:b===me.id?1:new Date(g[b][g[b].length-1].created_at)-new Date(g[a][g[a].length-1].created_at));
+  ids.forEach(id=>{const l=g[id],u=l[0].profiles||{};strip.append(h('button',{class:'sc',onclick:()=>viewStatus(l,0)},h('div',{class:'av ring'},initial(u)),h('span',{},id===me.id?'You':nm(u))))});
+  body.append(h('p',{class:'mute',style:'padding:4px 16px'},ids.length?'Statuses disappear after 12 hours and are only visible to friends.':'No updates yet. Add friends to see theirs, or share your own.'));
+}
+function addStatus(){
+  const t=h('textarea',{maxlength:'200',placeholder:'Type a status...'});
+  const fi=h('input',{type:'file',accept:'image/*,video/*',style:'display:none'}),fname=h('span',{class:'mute'}),msg=h('div',{class:'msg'});
+  fi.onchange=()=>{fname.textContent=fi.files[0]?fi.files[0].name:''};
+  const go=h('button',{class:'pill',onclick:async()=>{
+    const f=fi.files[0],txt=t.value.trim();
+    if(!f&&!txt){msg.className='msg err';msg.textContent='Add text, a photo or a video.';return}
+    go.disabled=true;msg.className='msg';msg.textContent='Posting...';
+    try{
+      let media_path=null,media_type=null;
+      if(f){
+        const vid=f.type.startsWith('video/');
+        if(vid){
+          if(f.size>10485760)throw new Error('Video is too big (max 10 MB). Record a shorter or lower-quality clip.');
+          const d=await new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>ok(v.duration);v.onerror=()=>no(new Error('Could not read this video.'));v.src=URL.createObjectURL(f)});
+          if(d>15.5)throw new Error('Videos can be 15 seconds at most.');
+        }
+        const blob=vid?f:await shrink(f);
+        const ext=vid?(f.type==='video/webm'?'webm':f.type==='video/quicktime'?'mov':'mp4'):'jpg';
+        media_path=me.id+'/'+Date.now()+'.'+ext;
+        const {error:ue}=await db.storage.from('status-media').upload(media_path,blob,{contentType:vid?f.type:'image/jpeg'});if(ue)throw ue;
+        media_type=vid?'video':'image';
+      }
+      const {error}=await db.from('statuses').insert({user_id:me.id,body:txt,media_path,media_type});if(error)throw error;
+      ov.remove();main();
+    }catch(e){msg.className='msg err';msg.textContent=e.message||'Could not post.';go.disabled=false}
+  }},'Share');
+  const ov=h('div',{class:'ov'},h('div',{class:'sheet'},
+    h('div',{class:'sh'},h('button',{class:'link',onclick:()=>ov.remove()},'Cancel'),h('span',{class:'mute'},'Disappears in 12 hours'),go),
+    h('div',{class:'row0'},av(me),t),h('div',{class:'tools'},h('button',{class:'tb',style:'color:var(--pri)',onclick:()=>fi.click()},ic('img',24)),fname),fi,msg));
+  document.body.append(ov);
+}
+function viewStatus(l,i){
+  const u=l[0].profiles||{},own=l[0].user_id===me.id;
+  const bars=h('div',{class:'svb'},l.map(()=>h('i'))),m=h('div',{class:'svm'}),head=h('div',{style:'display:flex;gap:10px;align-items:center;padding:10px 12px'});
+  const sv=h('div',{class:'sv'},bars,head,m),close=()=>sv.remove();
+  const go=d=>{i+=d;if(i<0)i=0;if(i>=l.length)return close();show()};
+  const show=async()=>{
+    const s=l[i];[...bars.children].forEach((b,k)=>{b.className=k<=i?'on':''});
+    head.replaceChildren(av(u),h('div',{style:'flex:1'},h('b',{},own?'You':nm(u)),h('div',{style:'font-size:12px;opacity:.7'},ago(s.created_at))),
+      own?h('button',{class:'tb',style:'color:#fff','aria-label':'Delete',onclick:async()=>{if(!confirm('Delete this status?'))return;if(s.media_path)await db.storage.from('status-media').remove([s.media_path]);await db.from('statuses').delete().eq('id',s.id);close();main()}},ic('trash',22)):'',
+      h('button',{class:'tb',style:'color:#fff;font-size:28px;padding:0 6px','aria-label':'Close',onclick:close},'×'));
+    m.replaceChildren();
+    if(s.media_path){
+      const {data}=await db.storage.from('status-media').createSignedUrl(s.media_path,3600);
+      if(!data)m.append(h('p',{},'Could not load this status.'));
+      else m.append(s.media_type==='video'?h('video',{src:data.signedUrl,autoplay:'',playsinline:'',controls:''}):h('img',{src:data.signedUrl,alt:''}));
+    }else m.append(h('div',{class:'svt'},s.body));
+    if(s.media_path&&s.body)m.append(h('div',{class:'svc'},s.body));
+    m.append(h('button',{class:'z',style:'left:0','aria-label':'Previous',onclick:()=>go(-1)}),h('button',{class:'z',style:'right:0','aria-label':'Next',onclick:()=>go(1)}));
+  };
+  document.body.append(sv);show();
+}
+async function cleanup(){
+  try{
+    const {data}=await db.from('statuses').select('id,media_path').lte('expires_at',new Date().toISOString()).limit(50);
+    if(!data||!data.length)return;
+    const paths=data.map(s=>s.media_path).filter(Boolean);
+    if(paths.length)await db.storage.from('status-media').remove(paths);
+    await db.from('statuses').delete().in('id',data.map(s=>s.id));
+  }catch(e){}
 }
 
 db.auth.getSession().then(({data:{session}})=>session?loadMe():authView());
