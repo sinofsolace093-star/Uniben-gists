@@ -512,8 +512,8 @@ function openChat(cid,p){
   const startRec=async()=>{
     let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){alert('Allow the microphone to send voice notes.');return}
     const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-    rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});rec.chunks=[];rec.mt=mt||'audio/webm';
-    rec.ondataavailable=e=>{if(e.data.size)rec.chunks.push(e.data)};
+    const chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});rec.chunks=chunks;rec.mt=mt||'audio/webm';
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     rec.start();rsec=0;
     const time=h('b',{},'0:00');
     foot.replaceChildren(h('div',{class:'cp'},h('button',{class:'tb',style:'font-size:22px','aria-label':'Cancel',onclick:()=>stopRec(false)},'🗑'),h('span',{style:'color:var(--err)'},'● '),time,h('span',{style:'flex:1'}),h('button',{class:'pill',onclick:()=>stopRec(true)},'Send ➤')));
@@ -526,6 +526,7 @@ function openChat(cid,p){
     foot.replaceChildren(bar);db.rpc('clear_typing',{cid}).then(()=>{});
     if(!yes||rsec<1)return;
     const blob=new Blob(r.chunks,{type:r.mt.split(';')[0]}),ext=blob.type==='audio/mp4'?'m4a':blob.type==='audio/ogg'?'ogg':'webm';
+    if(blob.size<500){alert('The recording was empty. Please try again.');return}
     try{
       const path=cid+'/'+me.id+'/'+Date.now()+'.'+ext;
       const {error:ue}=await db.storage.from('chat-media').upload(path,blob,{contentType:blob.type});if(ue)throw ue;
