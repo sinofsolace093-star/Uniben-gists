@@ -75,6 +75,7 @@ nav button{position:relative}.bdg{position:absolute;top:2px;left:54%;background:
 .av{overflow:hidden}
 .dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:bl 1.2s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
 .toast{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:576px;margin:0 auto;z-index:70;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.45);font-weight:600;text-align:left}
+.bn{aspect-ratio:3/1;background:linear-gradient(135deg,var(--pri),#6228d7 60%,#ee2a7b) center/cover}
 </style>
 </head>
 <body>
@@ -194,7 +195,7 @@ function compose(){
 }
 async function loadPosts(list,author){
   list.replaceChildren(h('p',{class:'mute',style:'padding:16px'},'Loading...'));
-  const {data,error}=await db.from('posts').select('*,profiles!posts_author_id_fkey(id,username,display_id,full_name,bio,role,avatar_url)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await db.from('posts').select('*,profiles!posts_author_id_fkey(id,username,display_id,full_name,bio,role,avatar_url,banner_url)').eq(author?'author_id':'category_id',author||cat).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
   list.replaceChildren();
   if(error){list.append(h('p',{class:'msg err',style:'padding:0 16px'},'Could not load posts: '+error.message));return}
   if(!data.length){list.append(h('p',{class:'mute',style:'padding:24px 16px'},'No gists here yet. Be the first!'));return}
@@ -239,7 +240,7 @@ function cmt(c,lk){
   return h('div',{class:'cm'},h('div',{},h('button',{class:'tb',style:'font-weight:700','aria-label':'View profile',onclick:()=>c.profiles&&c.profiles.id&&openProfile(c.profiles)},'@'+(u||'user')+' '),h('span',{class:'mute'},ago(c.created_at))),h('div',{style:'white-space:pre-wrap'},c.body),b);
 }
 async function loadComments(p,box,cc){
-  const sel='id,body,created_at,like_count,profiles!comments_author_id_fkey(id,username,display_id,full_name,bio,role,avatar_url)';
+  const sel='id,body,created_at,like_count,profiles!comments_author_id_fkey(id,username,display_id,full_name,bio,role,avatar_url,banner_url)';
   const {data}=await db.from('comments').select(sel).eq('post_id',p.id).order('created_at').limit(100);
   const ids=(data||[]).map(c=>c.id);
   const {data:l}=ids.length?await db.from('comment_likes').select('comment_id').eq('user_id',me.id).in('comment_id',ids):{data:[]};
@@ -270,7 +271,7 @@ function searchView(body){
   body.append(h('div',{style:'padding:12px 16px'},box),res);
   const run=async()=>{
     const q=box.value.replace(/[^a-zA-Z0-9_]/g,'');
-    let qb=db.from('profiles').select('id,username,display_id,full_name,bio,role,avatar_url').limit(20);
+    let qb=db.from('profiles').select('id,username,display_id,full_name,bio,role,avatar_url,banner_url').limit(20);
     qb=q?qb.or('username.ilike.%'+q+'%,display_id.ilike.%'+q+'%'):qb.neq('id',me.id).order('created_at',{ascending:false});
     const {data,error}=await qb;
     res.replaceChildren(h('div',{class:'sec'},q?'Results':'Discover people'));
@@ -283,7 +284,7 @@ const stat=(n,l)=>h('div',{},h('b',{},n),h('span',{},l));
 function profileView(body,p,back){
   const mine=p.id===me.id,pc=h('b',{},'…'),fo=h('b',{},'0'),fg=h('b',{},'0'),posts=h('div');
   if(back)body.append(h('button',{class:'link',style:'padding:12px 16px',onclick:()=>{viewing=null;main()}},'← Back'));
-  body.append(h('div',{class:'ph'},av(p,1),h('div',{class:'stats'},stat(pc,'posts'),stat(fo,'followers'),stat(fg,'following'))),
+  body.append(h('div',{class:'bn',style:p.banner_url?"background-image:url('"+String(p.banner_url).replace(/['")\\]/g,'')+"')":''}),h('div',{class:'ph'},av(p,1),h('div',{class:'stats'},stat(pc,'posts'),stat(fo,'followers'),stat(fg,'following'))),
     h('div',{class:'pi2'},h('b',{},nm(p),roleTag(p)),h('div',{class:'mute'},'@'+p.username+' · ID '+p.display_id),h('div',{class:'bio'},p.bio||'No bio yet.')));
   const edit=h('div',{class:'card',style:'display:none'});
   if(mine){
@@ -294,7 +295,7 @@ function profileView(body,p,back){
       save.disabled=false;if(error){msg.className='msg err';msg.textContent='Could not save. Try again.';return}
       me.full_name=fn.value.trim();me.bio=bio.value.trim();main();
     }},'Save changes');
-    edit.append(h('button',{class:'btn ghost',style:'margin:0 0 8px',onclick:photoSheet},'📷 Change profile photo'),h('label',{style:'margin-top:0'},'Full name'),fn,h('label',{},'Bio'),bio,save,msg,h('button',{class:'btn ghost',onclick:out},'Log out'));
+    edit.append(h('button',{class:'btn ghost',style:'margin:0 0 8px',onclick:()=>photoSheet('avatar')},'📷 Change profile photo'),h('button',{class:'btn ghost',style:'margin:0 0 8px',onclick:()=>photoSheet('banner')},'🖼 Change banner'),h('label',{style:'margin-top:0'},'Full name'),fn,h('label',{},'Bio'),bio,save,msg,h('button',{class:'btn ghost',onclick:out},'Log out'));
     body.append(h('div',{class:'btns'},
       h('button',{class:'btn ghost',onclick:()=>{edit.style.display=edit.style.display==='none'?'block':'none'}},'Edit profile'),
       h('button',{class:'btn ghost',onclick:()=>{const u=location.href.split('#')[0];navigator.share?navigator.share({title:'Uniben Gists',text:'Find me on Uniben Gists: @'+me.username,url:u}).catch(()=>{}):alert(u)}},'Share profile')),edit);
@@ -815,29 +816,30 @@ function presetSvg(id){
   return '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="'+bg+'"/>'+back+'<path d="M14 100c2-20 16-30 36-30s34 10 36 30z" fill="'+sh+'"/><rect x="43" y="56" width="14" height="16" rx="6" fill="'+sk+'"/><circle cx="50" cy="44" r="19" fill="'+sk+'"/>'+hair+'<circle cx="43" cy="46" r="2" fill="#222"/><circle cx="57" cy="46" r="2" fill="#222"/><path d="M44 54q6 5 12 0" stroke="#222" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 }
 function crop(f,w,h2){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h2;const k=Math.max(w/i.width,h2/i.height),cw=w/k,ch=h2/k;c.getContext('2d').drawImage(i,(i.width-cw)/2,(i.height-ch)/2,cw,ch,0,0,w,h2);c.toBlob(b=>b?ok(b):no(new Error('Image failed')),'image/jpeg',.82)};i.onerror=()=>no(new Error('Bad image'));i.src=URL.createObjectURL(f)})}
-function photoSheet(){
+function photoSheet(kind){
+  const ban=kind==='banner',col=ban?'banner_url':'avatar_url';
   const ov=h('div',{class:'ov',style:'z-index:55'}),sh=h('div',{class:'sheet'});ov.append(sh);
   const fi=h('input',{type:'file',accept:'image/*',style:'display:none'}),msg=h('div',{class:'msg'});
   const save=async url=>{
-    const old=((me.avatar_url||'').split('/avatars/')[1]||'').split('?')[0];
-    const {error}=await db.from('profiles').update({avatar_url:url}).eq('id',me.id);
+    const old=((me[col]||'').split('/avatars/')[1]||'').split('?')[0];
+    const {error}=await db.from('profiles').update({[col]:url}).eq('id',me.id);
     if(error){msg.className='msg err';msg.textContent='Could not save. Try again.';return}
     if(old)db.storage.from('avatars').remove([old]);
-    me.avatar_url=url;ov.remove();main();
+    me[col]=url;ov.remove();main();
   };
   fi.onchange=async()=>{
     const f=fi.files[0];if(!f)return;msg.className='msg';msg.textContent='Uploading...';
     try{
-      const b=await crop(f,480,480),path=me.id+'/'+Date.now()+'.jpg';
+      const b=await crop(f,ban?1200:480,ban?400:480),path=me.id+'/'+(ban?'banner-':'')+Date.now()+'.jpg';
       const {error}=await db.storage.from('avatars').upload(path,b,{contentType:'image/jpeg'});if(error)throw error;
       await save(db.storage.from('avatars').getPublicUrl(path).data.publicUrl);
     }catch(e){msg.className='msg err';msg.textContent='Could not upload. '+(e.message||'')}
   };
   const grid=g=>h('div',{style:'display:flex;gap:12px;flex-wrap:wrap;margin-top:8px'},Object.keys(PRE).filter(k=>PRE[k][4]===g).map(k=>h('button',{class:'tb','aria-label':'Avatar',onclick:()=>save('preset:'+k)},av({avatar_url:'preset:'+k,role:'user'},1))));
-  sh.append(h('div',{class:'sh'},h('b',{},'Profile photo'),h('button',{class:'link',onclick:()=>ov.remove()},'Close')),
-    h('button',{class:'btn',onclick:()=>fi.click()},'🖼 Choose from gallery'),fi,
-    h('div',{class:'sec',style:'margin:14px -16px 0'},'Or pick an avatar'),h('div',{class:'mute',style:'margin-top:8px'},'Male'),grid('m'),h('div',{class:'mute',style:'margin-top:12px'},'Female'),grid('f'));
-  if(me.avatar_url)sh.append(h('button',{class:'btn ghost',onclick:()=>save(null)},'Remove photo'));
+  sh.append(h('div',{class:'sh'},h('b',{},ban?'Profile banner':'Profile photo'),h('button',{class:'link',onclick:()=>ov.remove()},'Close')),
+    h('button',{class:'btn',onclick:()=>fi.click()},'🖼 Choose from gallery'),fi);
+  if(!ban)sh.append(h('div',{class:'sec',style:'margin:14px -16px 0'},'Or pick an avatar'),h('div',{class:'mute',style:'margin-top:8px'},'Male'),grid('m'),h('div',{class:'mute',style:'margin-top:12px'},'Female'),grid('f'));
+  if(me[col])sh.append(h('button',{class:'btn ghost',onclick:()=>save(null)},ban?'Remove banner':'Remove photo'));
   sh.append(msg);document.body.append(ov);
 }
 
