@@ -440,14 +440,14 @@ async function chatView(body){
     const oid=cv.map(c=>c.user_a===me.id?c.user_b:c.user_a);
     const [{data:ps},{data:ms},{data:ty}]=await Promise.all([
       db.from('profiles').select('id,username,full_name,role,avatar_url,last_seen_at').in('id',oid),
-      db.from('messages').select('conversation_id,sender_id,body,media_path,expires_at,read_at,created_at').in('conversation_id',cv.map(c=>c.id)).order('created_at',{ascending:false}).limit(300),
+      db.from('messages').select('conversation_id,sender_id,body,kind,read_at,created_at').in('conversation_id',cv.map(c=>c.id)).order('created_at',{ascending:false}).limit(300),
       db.rpc('typing_now')]);
     const P={},T={};(ps||[]).forEach(p=>{P[p.id]=p});(ty||[]).forEach(x=>{T[x.conversation_id]=x.kind});
     list.replaceChildren();
     cv.forEach((c,k)=>{
       const p=P[oid[k]];if(!p)return;
       const mm=(ms||[]).filter(m=>m.conversation_id===c.id),last=mm[0],un=mm.filter(m=>m.sender_id!==me.id&&!m.read_at).length,typing=T[c.id];
-      const pv=typing?(typing==='recording'?'recording a voice note…':'typing…'):last?(last.sender_id===me.id?'You: ':'')+(last.body||'📷 Photo'):'Say hi 👋';
+      const pv=typing?(typing==='recording'?'recording a voice note…':'typing…'):last?(last.sender_id===me.id?'You: ':'')+(last.kind==='voice'?'🎤 Voice note':(last.body||'📷 Photo')):'Say hi 👋';
       list.append(h('button',{class:'row',onclick:()=>openChat(c.id,p)},av(p),
         h('div',{style:'flex:1;min-width:0'},h('b',{},nm(p),roleTag(p)),h('div',{class:'mute',style:'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(typing?'color:var(--grn)':'')},pv)),
         h('div',{style:'text-align:right'},h('div',{class:'mute',style:'font-size:12px'},last?ago(last.created_at):''),un?h('span',{class:'bdg',style:'position:static;display:inline-grid'},String(un)):'')));
@@ -457,25 +457,30 @@ async function chatView(body){
 }
 function bubble(m){
   const mine=m.sender_id===me.id,exp=m.expires_at&&new Date(m.expires_at)<=new Date(),c=[];
-  if(m.media_path&&!exp){const im=h('img',{class:'pi',style:'max-height:260px;margin:0 0 4px;border:0',alt:''});signed(m.media_path).then(u=>{if(u)im.src=u});c.push(im)}
-  else if(m.expires_at)c.push(h('div',{class:'mute'},'📷 Photo expired'));
+  if(m.media_path&&!exp){
+    if(m.kind==='voice'){const au=h('audio',{controls:'',preload:'none',style:'width:220px;max-width:100%'});signed(m.media_path).then(u=>{if(u)au.src=u});c.push(au)}
+    else{const im=h('img',{class:'pi',style:'max-height:260px;margin:0 0 4px;border:0',alt:''});signed(m.media_path).then(u=>{if(u)im.src=u});c.push(im)}
+  }else if(m.expires_at)c.push(h('div',{class:'mute'},m.kind==='voice'?'🎤 Voice note expired':'📷 Photo expired'));
   if(m.body)c.push(h('div',{style:'white-space:pre-wrap'},m.body));
   const tick=mine?h('span',{style:'margin-left:6px;color:'+(m.read_at?'#53bdeb':'inherit')},m.delivered_at||m.read_at?'✓✓':'✓'):'';
   c.push(h('div',{class:'mute',style:'font-size:11px;text-align:right'},new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),tick));
   return h('div',{class:'bb'+(mine?' me':'')},c);
 }
 function openChat(cid,p){
-  let sig='',first=true,lastTy=0,tyEl=null,tyKind='',statTxt='';
+  let sig='',first=true,lastTy=0,rec=null,rt2=null,rsec=0,tyEl=null,tyKind='',statTxt='';
   const fn1=nm(p).split(' ')[0];
   const box=h('div',{class:'cb'}),stat=h('div',{class:'mute',style:'font-size:12px'});
-  const inp=h('input',{placeholder:'Message',maxlength:'1000'}),file=h('input',{type:'file',accept:'image/*',style:'display:none'}),sb=h('button',{class:'pill'},'Send');
+  const inp=h('input',{placeholder:'Message',maxlength:'1000'}),file=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const sb=h('button',{class:'pill',style:'display:none'},'Send'),mic=h('button',{class:'pill','aria-label':'Record voice note'},'🎤');
+  const bar=h('div',{class:'cp'},h('button',{class:'tb',style:'color:var(--pri)','aria-label':'Photo',onclick:()=>file.click()},ic('img',24)),inp,sb,mic);
+  const foot=h('div');foot.append(bar);
   const t1=setInterval(()=>load(),3000),t2=setInterval(()=>typePoll(),1500);
-  const close=()=>{clearInterval(t1);clearInterval(t2);db.rpc('clear_typing',{cid}).then(()=>{});th.remove();if(tab==='chat')main()};
-  const th=h('div',{class:'th','data-cid':cid},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:close},'←'),av(p),h('div',{style:'flex:1'},h('b',{},nm(p)),stat)),
-    box,h('div',{class:'cp'},h('button',{class:'tb',style:'color:var(--pri)','aria-label':'Photo',onclick:()=>file.click()},ic('img',24)),inp,sb),file);
-  file.onchange=()=>{inp.placeholder=file.files[0]?'Photo selected. Add a caption...':'Message'};
-  inp.oninput=()=>{if(inp.value&&Date.now()-lastTy>2500){lastTy=Date.now();db.rpc('set_typing',{cid,k:'typing'}).then(()=>{})}};
-  inp.onblur=()=>{db.rpc('clear_typing',{cid}).then(()=>{})};
+  const close=()=>{clearInterval(t1);clearInterval(t2);stopRec(false);db.rpc('clear_typing',{cid}).then(()=>{});th.remove();if(tab==='chat')main()};
+  const th=h('div',{class:'th','data-cid':cid},h('div',{class:'ch'},h('button',{class:'tb',style:'font-size:26px;padding:0 4px','aria-label':'Back',onclick:close},'←'),av(p),h('div',{style:'flex:1'},h('b',{},nm(p)),stat)),box,foot,file);
+  const sync=()=>{const has=inp.value.trim()||file.files[0];sb.style.display=has?'':'none';mic.style.display=has?'none':''};
+  file.onchange=()=>{inp.placeholder=file.files[0]?'Photo selected. Add a caption...':'Message';sync()};
+  inp.oninput=()=>{sync();if(inp.value&&Date.now()-lastTy>2500){lastTy=Date.now();db.rpc('set_typing',{cid,k:'typing'}).then(()=>{})}};
+  inp.onblur=()=>db.rpc('clear_typing',{cid}).then(()=>{});
   const load=async()=>{
     const [{data:ms},{data:pr}]=await Promise.all([db.from('messages').select('*').eq('conversation_id',cid).order('created_at').limit(200),db.from('profiles').select('last_seen_at').eq('id',p.id).maybeSingle()]);
     if(pr)statTxt=(Date.now()-new Date(pr.last_seen_at))<120000?'online':'last seen '+ago(pr.last_seen_at)+' ago';
@@ -499,15 +504,38 @@ function openChat(cid,p){
     try{
       let media_path=null;
       if(f){const b=await shrink(f);media_path=cid+'/'+me.id+'/'+Date.now()+'.jpg';const {error:ue}=await db.storage.from('chat-media').upload(media_path,b,{contentType:'image/jpeg'});if(ue)throw ue}
-      const {error}=await db.from('messages').insert({conversation_id:cid,sender_id:me.id,body:txt,media_path});if(error)throw error;
-      inp.value='';file.value='';inp.placeholder='Message';db.rpc('clear_typing',{cid}).then(()=>{});await load();box.scrollTop=box.scrollHeight;
+      const {error}=await db.from('messages').insert({conversation_id:cid,sender_id:me.id,body:txt,media_path,kind:media_path?'image':'text'});if(error)throw error;
+      inp.value='';file.value='';inp.placeholder='Message';sync();db.rpc('clear_typing',{cid}).then(()=>{});await load();box.scrollTop=box.scrollHeight;
     }catch(e){alert('Could not send: '+(e.message||''))}
     sb.disabled=false;
   };
-  sb.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
+  const startRec=async()=>{
+    let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){alert('Allow the microphone to send voice notes.');return}
+    const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});rec.chunks=[];rec.mt=mt||'audio/webm';
+    rec.ondataavailable=e=>{if(e.data.size)rec.chunks.push(e.data)};
+    rec.start();rsec=0;
+    const time=h('b',{},'0:00');
+    foot.replaceChildren(h('div',{class:'cp'},h('button',{class:'tb',style:'font-size:22px','aria-label':'Cancel',onclick:()=>stopRec(false)},'🗑'),h('span',{style:'color:var(--err)'},'● '),time,h('span',{style:'flex:1'}),h('button',{class:'pill',onclick:()=>stopRec(true)},'Send ➤')));
+    rt2=setInterval(()=>{rsec++;time.textContent=Math.floor(rsec/60)+':'+String(rsec%60).padStart(2,'0');if(rsec%2===0)db.rpc('set_typing',{cid,k:'recording'}).then(()=>{});if(rsec>=60)stopRec(true)},1000);
+    db.rpc('set_typing',{cid,k:'recording'}).then(()=>{});
+  };
+  const stopRec=async yes=>{
+    if(!rec)return;const r=rec;rec=null;clearInterval(rt2);
+    const fin=new Promise(ok=>{r.onstop=ok});r.stop();r.stream.getTracks().forEach(t=>t.stop());await fin;
+    foot.replaceChildren(bar);db.rpc('clear_typing',{cid}).then(()=>{});
+    if(!yes||rsec<1)return;
+    const blob=new Blob(r.chunks,{type:r.mt.split(';')[0]}),ext=blob.type==='audio/mp4'?'m4a':blob.type==='audio/ogg'?'ogg':'webm';
+    try{
+      const path=cid+'/'+me.id+'/'+Date.now()+'.'+ext;
+      const {error:ue}=await db.storage.from('chat-media').upload(path,blob,{contentType:blob.type});if(ue)throw ue;
+      const {error}=await db.from('messages').insert({conversation_id:cid,sender_id:me.id,body:'',media_path:path,kind:'voice'});if(error)throw error;
+      await load();box.scrollTop=box.scrollHeight;
+    }catch(e){alert('Could not send voice note: '+(e.message||''))}
+  };
+  sb.onclick=send;mic.onclick=startRec;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   document.body.append(th);load();typePoll();
 }
-
 /* ---------- "sent a message" banner ---------- */
 let lastMsg=null;
 function toast(t,f,p){
@@ -517,14 +545,14 @@ function toast(t,f,p){
 }
 async function watch(){
   if(!me)return;
-  const {data}=await db.from('messages').select('id,conversation_id,media_path').neq('sender_id',me.id).order('id',{ascending:false}).limit(1);
+  const {data}=await db.from('messages').select('id,conversation_id,kind,media_path').neq('sender_id',me.id).order('id',{ascending:false}).limit(1);
   const m=data&&data[0];
   if(lastMsg===null){lastMsg=m?m.id:0;return}
   if(!m||m.id<=lastMsg)return;lastMsg=m.id;updBadge();
   if(document.querySelector('.th[data-cid="'+m.conversation_id+'"]'))return;
   const {data:cv}=await db.from('conversations').select('user_a,user_b').eq('id',m.conversation_id).maybeSingle();if(!cv)return;
   const {data:p}=await db.from('profiles').select('id,username,full_name,role,avatar_url').eq('id',cv.user_a===me.id?cv.user_b:cv.user_a).maybeSingle();if(!p)return;
-  toast(nm(p).split(' ')[0]+(m.media_path?' sent a photo':' sent a message'),()=>openChat(m.conversation_id,p),p);
+  toast(nm(p).split(' ')[0]+(m.kind==='voice'?' sent a voice note':m.media_path?' sent a photo':' sent a message'),()=>openChat(m.conversation_id,p),p);
 }
 
 /* ---------- owner / admin panel ---------- */
